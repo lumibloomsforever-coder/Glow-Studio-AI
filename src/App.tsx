@@ -8,7 +8,7 @@ import { Check, ArrowDownRight } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ValueSteps } from './components/ValueSteps';
-import { FeaturesSection } from './components/FeaturesSection';
+import { EverythingAboutSection } from './components/EverythingAboutSection';
 import { PricingSection } from './components/PricingSection';
 import { TransformationStudio } from './components/TransformationStudio';
 import { LookbookSection } from './components/LookbookSection';
@@ -138,6 +138,13 @@ export default function App() {
   const [brandProfile, setBrandProfile] = useState<SalonBrandProfile>(() =>
     loadBrandProfile()
   );
+  const [hasBrandSaved, setHasBrandSaved] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem(BRAND_STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  });
   const [metrics, setMetrics] = useState<WorkspaceMetrics>(() => loadMetrics());
 
   const [savedEntries, setSavedEntries] = useState<LookbookEntry[]>([]);
@@ -314,6 +321,7 @@ export default function App() {
   const handleSaveBrandProfile = useCallback(
     (next: SalonBrandProfile) => {
       setBrandProfile(next);
+      setHasBrandSaved(true);
       if (
         selectedBranch !== 'All Branches' &&
         !next.branches.includes(selectedBranch)
@@ -342,6 +350,7 @@ export default function App() {
   }, []);
 
   const allPublicEntries = [...savedEntries, ...attributedSeeds];
+  const hasCreatedCard = savedEntries.length > 0 || metrics.kitsGenerated > 0;
 
   if (appMode === 'workspace') {
     return (
@@ -352,6 +361,8 @@ export default function App() {
           selectedBranch={selectedBranch}
           savedCount={filteredSavedEntries.length}
           leadsCount={filteredLeads.length}
+          hasBrandSaved={hasBrandSaved}
+          hasCreatedCard={hasCreatedCard}
           onBranchChange={setSelectedBranch}
           onSelectView={openWorkspace}
           onOpenPublicLookbook={() => openMarketingPage('lookbook')}
@@ -489,17 +500,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6EFEA] text-[#3D2C30]">
+    <div className="min-h-screen overflow-x-clip bg-[#F6EFEA] text-[#3D2C30]">
       <Navbar
-        mode={appMode}
         activePage={marketingPage}
-        onModeChange={(nextMode) =>
-          nextMode === 'workspace'
-            ? openWorkspace('overview')
-            : openMarketingPage('home')
-        }
         onSelectPage={openMarketingPage}
-        onOpenDashboard={() => openWorkspace('overview')}
+        onOpenStudio={() => openWorkspace('overview')}
       />
 
       <main>
@@ -509,8 +514,8 @@ export default function App() {
               onLaunchStudio={() => openWorkspace('studio')}
               onExploreLookbook={() => openMarketingPage('lookbook')}
             />
+            <EverythingAboutSection onOpenTool={(view) => openWorkspace(view)} />
             <ValueSteps />
-            <FeaturesSection onOpenTool={(view) => openWorkspace(view)} />
             <PricingSection onSelectPlan={() => openWorkspace('overview')} />
             <LookbookSection
               entries={allPublicEntries}
@@ -522,7 +527,7 @@ export default function App() {
 
         {marketingPage === 'features' && (
           <>
-            <FeaturesSection onOpenTool={(view) => openWorkspace(view)} />
+            <EverythingAboutSection onOpenTool={(view) => openWorkspace(view)} />
             <ValueSteps />
             <TransformationStudio
               brandProfile={brandProfile}
@@ -573,7 +578,14 @@ export default function App() {
               onClick={() => openMarketingPage('features')}
               className="hover:text-[#C88F98] transition-colors cursor-pointer"
             >
-              Features
+              Why GlowStudio
+            </button>
+            <button
+              type="button"
+              onClick={() => openMarketingPage('lookbook')}
+              className="hover:text-[#C88F98] transition-colors cursor-pointer"
+            >
+              Live Lookbook
             </button>
             <button
               type="button"
@@ -584,17 +596,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => openMarketingPage('lookbook')}
-              className="hover:text-[#C88F98] transition-colors cursor-pointer"
-            >
-              Public Lookbook
-            </button>
-            <button
-              type="button"
               onClick={() => openWorkspace('overview')}
               className="text-[#C88F98] hover:text-[#3D2C30] transition-colors cursor-pointer"
             >
-              Command Center
+              Open Salon Studio
             </button>
           </nav>
         </div>
