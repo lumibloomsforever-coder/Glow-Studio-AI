@@ -515,6 +515,941 @@ Return strictly matching JSON with:
     }
   });
 
+  // 1) Empty-Chair Campaigns Generator
+  app.post("/api/empty-chair", async (req: Request, res: Response) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(500).json({
+          error:
+            "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
+        });
+        return;
+      }
+
+      const {
+        salonName,
+        city,
+        instagramHandle,
+        brandTone,
+        slotDay,
+        slotTime,
+        targetService,
+        offer,
+        seatsLeft,
+      } = req.body ?? {};
+
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "Atelier Salon";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+      const cleanHandle =
+        typeof instagramHandle === "string" && instagramHandle.trim()
+          ? instagramHandle.trim().slice(0, 40)
+          : "";
+      const cleanTone =
+        typeof brandTone === "string" && allowedTones.has(brandTone)
+          ? brandTone
+          : "Luxury & Editorial";
+      const cleanDay =
+        typeof slotDay === "string" && slotDay.trim()
+          ? slotDay.trim().slice(0, 40)
+          : "Tuesday";
+      const cleanTime =
+        typeof slotTime === "string" && slotTime.trim()
+          ? slotTime.trim().slice(0, 40)
+          : "11:00 AM – 3:00 PM";
+      const cleanService =
+        typeof targetService === "string" && targetService.trim()
+          ? targetService.trim().slice(0, 80)
+          : "Hair Color & Gloss";
+      const cleanOffer =
+        typeof offer === "string" && offer.trim()
+          ? offer.trim().slice(0, 100)
+          : "Complimentary Olaplex Gloss Finish";
+      const cleanSeats = Math.max(1, Math.min(10, Number(seatsLeft) || 2));
+
+      const systemInstruction = `You are a luxury salon revenue strategist specializing in filling off-peak empty chairs without cheapening a salon's brand positioning.
+Match the exact Brand Tone: "${cleanTone}".
+Keep copy ready-to-paste for WhatsApp broadcasts (clean short paragraphs, tasteful minimal emojis), Instagram Stories (visual direction + overlay text + sticker CTA), and a crisp scarcity SMS under 160 characters.
+Always mention "${cleanSalon}" in "${cleanCity}" naturally.`;
+
+      const userPrompt = `Create an Empty-Chair Fill Campaign for:
+Salon: ${cleanSalon} ${cleanHandle ? `(${cleanHandle})` : ""}
+City: ${cleanCity}
+Slow Day: ${cleanDay}
+Time Window: ${cleanTime}
+Target Service: ${cleanService}
+Special Offer / Bonus: ${cleanOffer}
+Open Slots Left: ${cleanSeats}
+
+Return strictly matching JSON with:
+- whatsappBroadcasts: array of EXACTLY 3 objects ({ title, tone, message }) covering (1) VIP Past Clients, (2) Warm Scarcity Reminder, (3) Friendly Last-Minute Slot
+- instagramStoryScript: array of EXACTLY 3 objects ({ frame, visual, textOverlay, stickerCta }) for a quick 3-slide Story sequence
+- scarcitySms: single punchy SMS text strictly under 160 characters`;
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: "gemini-helium",
+          system_instruction: systemInstruction,
+          input: [{ type: "text", text: userPrompt }],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                whatsappBroadcasts: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      tone: { type: "string" },
+                      message: { type: "string" },
+                    },
+                    required: ["title", "tone", "message"],
+                  },
+                },
+                instagramStoryScript: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      frame: { type: "string" },
+                      visual: { type: "string" },
+                      textOverlay: { type: "string" },
+                      stickerCta: { type: "string" },
+                    },
+                    required: ["frame", "visual", "textOverlay", "stickerCta"],
+                  },
+                },
+                scarcitySms: { type: "string" },
+              },
+              required: [
+                "whatsappBroadcasts",
+                "instagramStoryScript",
+                "scarcitySms",
+              ],
+            },
+          },
+        })
+      );
+
+      const rawText =
+        "output_text" in interaction && typeof interaction.output_text === "string"
+          ? interaction.output_text.trim()
+          : "";
+      if (!rawText) {
+        res.status(502).json({ error: "Empty response from AI. Please try again." });
+        return;
+      }
+
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/```\s*$/, "")
+        .trim();
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+
+      const whatsappBroadcasts = Array.isArray(parsed.whatsappBroadcasts)
+        ? parsed.whatsappBroadcasts.slice(0, 3).map((item, i) => {
+            const obj = (item ?? {}) as Record<string, unknown>;
+            return {
+              title: String(obj.title || `Broadcast ${i + 1}`),
+              tone: String(obj.tone || cleanTone),
+              message: String(obj.message || ""),
+            };
+          })
+        : [];
+
+      const instagramStoryScript = Array.isArray(parsed.instagramStoryScript)
+        ? parsed.instagramStoryScript.slice(0, 3).map((item, i) => {
+            const obj = (item ?? {}) as Record<string, unknown>;
+            return {
+              frame: String(obj.frame || `Frame ${i + 1}`),
+              visual: String(obj.visual || ""),
+              textOverlay: String(obj.textOverlay || ""),
+              stickerCta: String(obj.stickerCta || "Reply BOOK"),
+            };
+          })
+        : [];
+
+      res.json({
+        campaign: {
+          whatsappBroadcasts,
+          instagramStoryScript,
+          scarcitySms: String(parsed.scarcitySms || "").slice(0, 200),
+        },
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number; message?: string };
+      console.error("Error in /api/empty-chair:", err);
+      const status = typeof errorObj?.status === "number" ? errorObj.status : 500;
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        error:
+          status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : "Unable to generate empty-chair campaign right now. Please try again.",
+      });
+    }
+  });
+
+  // 2) Google Review Autopilot Generator
+  app.post("/api/google-review", async (req: Request, res: Response) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(500).json({
+          error:
+            "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
+        });
+        return;
+      }
+
+      const {
+        salonName,
+        city,
+        brandTone,
+        serviceName,
+        reviewerName,
+        starRating,
+        reviewText,
+      } = req.body ?? {};
+
+      if (typeof reviewText !== "string" || reviewText.trim().length < 5) {
+        res.status(400).json({
+          error: "Please paste a customer Google review before generating a response.",
+        });
+        return;
+      }
+
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "Atelier Salon";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+      const cleanTone =
+        typeof brandTone === "string" && allowedTones.has(brandTone)
+          ? brandTone
+          : "Luxury & Editorial";
+      const cleanService =
+        typeof serviceName === "string" && serviceName.trim()
+          ? serviceName.trim().slice(0, 80)
+          : "Hair & Beauty Service";
+      const cleanReviewer =
+        typeof reviewerName === "string" && reviewerName.trim()
+          ? reviewerName.trim().slice(0, 50)
+          : "Valued Guest";
+      const cleanRating = Math.max(1, Math.min(5, Math.round(Number(starRating) || 5)));
+      const cleanReview = reviewText.trim().slice(0, 1500);
+
+      const systemInstruction = `You are a local SEO and reputation specialist for luxury salons, bridal makeup artists, and spas.
+Write warm, gracious, natural replies to Google reviews that match "${cleanTone}".
+For 4-5 star reviews, naturally weave in the service ("${cleanService}"), salon name ("${cleanSalon}"), and city ("${cleanCity}") for local Google Maps SEO without sounding robotic or keyword-stuffed.
+For 1-3 star reviews, stay empathetic, calm, non-defensive, apologize genuinely, and invite the guest to connect privately to make it right.
+Also craft one engaging weekly Google Business Profile update post (headline, body, CTA button label, and 3-5 local SEO keywords).`;
+
+      const userPrompt = `Salon Name: ${cleanSalon}
+City: ${cleanCity}
+Service Highlighted: ${cleanService}
+Reviewer Name: ${cleanReviewer}
+Star Rating: ${cleanRating}/5
+Review Text: "${cleanReview}"
+
+Return strictly matching JSON with:
+- seoReply: polished 3-4 sentence Google Review reply tailored to the rating, city, and service
+- altShortReply: crisp 1-2 sentence alternate reply
+- gbpPost: object with headline, body (3-4 engaging sentences), ctaText (e.g. "Book Now" or "Learn More"), and keywords (array of 3-5 local SEO phrases)`;
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: "gemini-helium",
+          system_instruction: systemInstruction,
+          input: [{ type: "text", text: userPrompt }],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                seoReply: { type: "string" },
+                altShortReply: { type: "string" },
+                gbpPost: {
+                  type: "object",
+                  properties: {
+                    headline: { type: "string" },
+                    body: { type: "string" },
+                    ctaText: { type: "string" },
+                    keywords: {
+                      type: "array",
+                      items: { type: "string" },
+                    },
+                  },
+                  required: ["headline", "body", "ctaText", "keywords"],
+                },
+              },
+              required: ["seoReply", "altShortReply", "gbpPost"],
+            },
+          },
+        })
+      );
+
+      const rawText =
+        "output_text" in interaction && typeof interaction.output_text === "string"
+          ? interaction.output_text.trim()
+          : "";
+      if (!rawText) {
+        res.status(502).json({ error: "Empty response from AI. Please try again." });
+        return;
+      }
+
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/```\s*$/, "")
+        .trim();
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const gbpRaw = (parsed.gbpPost ?? {}) as Record<string, unknown>;
+
+      res.json({
+        result: {
+          seoReply: String(parsed.seoReply || ""),
+          altShortReply: String(parsed.altShortReply || ""),
+          gbpPost: {
+            headline: String(gbpRaw.headline || `Glow with ${cleanSalon}`),
+            body: String(gbpRaw.body || ""),
+            ctaText: String(gbpRaw.ctaText || "Book Now"),
+            keywords: Array.isArray(gbpRaw.keywords)
+              ? gbpRaw.keywords.map(String).slice(0, 5)
+              : [],
+          },
+        },
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number; message?: string };
+      console.error("Error in /api/google-review:", err);
+      const status = typeof errorObj?.status === "number" ? errorObj.status : 500;
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        error:
+          status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : "Unable to generate Google review reply right now. Please try again.",
+      });
+    }
+  });
+
+  // 3) Bridal & Menu Optimizer
+  app.post("/api/menu-optimizer", async (req: Request, res: Response) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(500).json({
+          error:
+            "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
+        });
+        return;
+      }
+
+      const { salonName, city, brandTone, priceListText } = req.body ?? {};
+
+      if (typeof priceListText !== "string" || priceListText.trim().length < 10) {
+        res.status(400).json({
+          error: "Please paste your current salon services and prices first.",
+        });
+        return;
+      }
+
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "Atelier Salon";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+      const cleanTone =
+        typeof brandTone === "string" && allowedTones.has(brandTone)
+          ? brandTone
+          : "Luxury & Editorial";
+      const cleanPriceList = priceListText.trim().slice(0, 4000);
+
+      const systemInstruction = `You are a luxury salon profitability and bridal packaging consultant.
+Analyze the salon's pasted price list and currency (preserve INR ₹ if prices are in ₹/Rs/INR, or match whatever currency the owner used; default to ₹ for Indian cities).
+Create EXACTLY 3 high-margin Bridal / Festive combo packages that smartly bundle high-ticket anchors with low-cost, high-perceived-value add-ons (like glossing, scalp ritual, trial lip prep, or manicure).
+Also rewrite 4 to 6 services from their list into irresistible, editorial luxury menu descriptions tailored to "${cleanTone}" for "${cleanSalon}" in "${cleanCity}".`;
+
+      const userPrompt = `Salon Name: ${cleanSalon}
+City: ${cleanCity}
+Brand Tone: ${cleanTone}
+
+Current Price List:
+${cleanPriceList}
+
+Return strictly matching JSON with:
+- comboPackages: array of EXACTLY 3 objects ({ name, tagline, includedServices (array of strings), anchorPrice, comboPrice, savingsNote, targetClient, marginTip })
+- luxuryDescriptions: array of 4 to 6 objects ({ serviceName, luxuryDescription, upsellHint })`;
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: "gemini-helium",
+          system_instruction: systemInstruction,
+          input: [{ type: "text", text: userPrompt }],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                comboPackages: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      name: { type: "string" },
+                      tagline: { type: "string" },
+                      includedServices: {
+                        type: "array",
+                        items: { type: "string" },
+                      },
+                      anchorPrice: { type: "string" },
+                      comboPrice: { type: "string" },
+                      savingsNote: { type: "string" },
+                      targetClient: { type: "string" },
+                      marginTip: { type: "string" },
+                    },
+                    required: [
+                      "name",
+                      "tagline",
+                      "includedServices",
+                      "anchorPrice",
+                      "comboPrice",
+                      "savingsNote",
+                      "targetClient",
+                      "marginTip",
+                    ],
+                  },
+                },
+                luxuryDescriptions: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      serviceName: { type: "string" },
+                      luxuryDescription: { type: "string" },
+                      upsellHint: { type: "string" },
+                    },
+                    required: ["serviceName", "luxuryDescription", "upsellHint"],
+                  },
+                },
+              },
+              required: ["comboPackages", "luxuryDescriptions"],
+            },
+          },
+        })
+      );
+
+      const rawText =
+        "output_text" in interaction && typeof interaction.output_text === "string"
+          ? interaction.output_text.trim()
+          : "";
+      if (!rawText) {
+        res.status(502).json({ error: "Empty response from AI. Please try again." });
+        return;
+      }
+
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/```\s*$/, "")
+        .trim();
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+
+      const comboPackages = Array.isArray(parsed.comboPackages)
+        ? parsed.comboPackages.slice(0, 3).map((item, i) => {
+            const obj = (item ?? {}) as Record<string, unknown>;
+            return {
+              name: String(obj.name || `Signature Package ${i + 1}`),
+              tagline: String(obj.tagline || ""),
+              includedServices: Array.isArray(obj.includedServices)
+                ? obj.includedServices.map(String).slice(0, 8)
+                : [],
+              anchorPrice: String(obj.anchorPrice || ""),
+              comboPrice: String(obj.comboPrice || ""),
+              savingsNote: String(obj.savingsNote || ""),
+              targetClient: String(obj.targetClient || ""),
+              marginTip: String(obj.marginTip || ""),
+            };
+          })
+        : [];
+
+      const luxuryDescriptions = Array.isArray(parsed.luxuryDescriptions)
+        ? parsed.luxuryDescriptions.slice(0, 6).map((item) => {
+            const obj = (item ?? {}) as Record<string, unknown>;
+            return {
+              serviceName: String(obj.serviceName || ""),
+              luxuryDescription: String(obj.luxuryDescription || ""),
+              upsellHint: String(obj.upsellHint || ""),
+            };
+          })
+        : [];
+
+      res.json({
+        plan: {
+          comboPackages,
+          luxuryDescriptions,
+        },
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number; message?: string };
+      console.error("Error in /api/menu-optimizer:", err);
+      const status = typeof errorObj?.status === "number" ? errorObj.status : 500;
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        error:
+          status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : "Unable to optimize salon menu right now. Please try again.",
+      });
+    }
+  });
+
+  // 4) Interactive Bridal & Hair Matchmaker Lead Quiz Recommendation
+  app.post("/api/lead-quiz-recommend", async (req: Request, res: Response) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(500).json({
+          error:
+            "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
+        });
+        return;
+      }
+
+      const {
+        salonName,
+        city,
+        branchName,
+        quizType,
+        goals,
+        eventTimeline,
+        budgetRange,
+      } = req.body ?? {};
+
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "Atelier Salon";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+      const cleanBranch =
+        typeof branchName === "string" && branchName.trim()
+          ? branchName.trim().slice(0, 80)
+          : "Flagship Studio";
+      const cleanType = quizType === "bridal" ? "Bridal Makeup & Pre-Bridal" : "Hair Color & Treatment";
+      const cleanGoals = Array.isArray(goals)
+        ? goals.map(String).slice(0, 6).join(", ")
+        : "Luminous shine & healthy texture";
+      const cleanTimeline =
+        typeof eventTimeline === "string" && eventTimeline.trim()
+          ? eventTimeline.trim().slice(0, 60)
+          : "Within 30 days";
+      const cleanBudget =
+        typeof budgetRange === "string" && budgetRange.trim()
+          ? budgetRange.trim().slice(0, 60)
+          : "₹8,000 – ₹18,000";
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: "gemini-helium",
+          system_instruction: `You are a luxury salon concierge creating a bespoke service recommendation for a prospective client who just completed a short beauty matchmaker quiz for "${cleanSalon}" (${cleanBranch}, ${cleanCity}). Keep copy warm, editorial, specific, and exciting to book via WhatsApp.`,
+          input: [
+            {
+              type: "text",
+              text: `Recommend one signature package for this quiz submission:
+Category: ${cleanType}
+Goals: ${cleanGoals}
+Timeline: ${cleanTimeline}
+Preferred Budget: ${cleanBudget}
+
+Return strictly matching JSON with:
+- packageName: elegant 3-5 word signature package title
+- tagline: 1 concise romantic line describing the result
+- includedServices: array of 3 to 4 tailored services/rituals
+- estimatedBudget: realistic INR ₹ range aligned with "${cleanBudget}"
+- bookingTip: 1 practical prep/scheduling sentence for the client`,
+            },
+          ],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                packageName: { type: "string" },
+                tagline: { type: "string" },
+                includedServices: {
+                  type: "array",
+                  items: { type: "string" },
+                },
+                estimatedBudget: { type: "string" },
+                bookingTip: { type: "string" },
+              },
+              required: [
+                "packageName",
+                "tagline",
+                "includedServices",
+                "estimatedBudget",
+                "bookingTip",
+              ],
+            },
+          },
+        })
+      );
+
+      const rawText =
+        "output_text" in interaction && typeof interaction.output_text === "string"
+          ? interaction.output_text.trim()
+          : "";
+      if (!rawText) {
+        res.status(502).json({ error: "Empty AI response. Please try again." });
+        return;
+      }
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/```\s*$/, "")
+        .trim();
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+
+      res.json({
+        recommendation: {
+          packageName: String(parsed.packageName || `Signature ${cleanType} Ritual`),
+          tagline: String(parsed.tagline || ""),
+          includedServices: Array.isArray(parsed.includedServices)
+            ? parsed.includedServices.map(String).slice(0, 4)
+            : [],
+          estimatedBudget: String(parsed.estimatedBudget || cleanBudget),
+          bookingTip: String(parsed.bookingTip || ""),
+        },
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number };
+      console.error("Error in /api/lead-quiz-recommend:", err);
+      res.status(errorObj?.status === 403 ? 403 : 500).json({
+        error:
+          errorObj?.status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : "Could not generate personalized recommendation right now.",
+      });
+    }
+  });
+
+  // 5) Competitor & Local Market Intelligence Radar
+  app.post("/api/competitor-radar", async (req: Request, res: Response) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(500).json({
+          error:
+            "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
+        });
+        return;
+      }
+
+      const {
+        salonName,
+        city,
+        competitor1Name,
+        competitor1Text,
+        competitor2Name,
+        competitor2Text,
+      } = req.body ?? {};
+
+      const c1 = typeof competitor1Text === "string" ? competitor1Text.trim() : "";
+      const c2 = typeof competitor2Text === "string" ? competitor2Text.trim() : "";
+      if (c1.length < 10 && c2.length < 10) {
+        res.status(400).json({
+          error: "Paste at least one rival salon bio, menu, or review snippet to analyze.",
+        });
+        return;
+      }
+
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "Our Salon";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+      const name1 =
+        typeof competitor1Name === "string" && competitor1Name.trim()
+          ? competitor1Name.trim().slice(0, 60)
+          : "Competitor 1";
+      const name2 =
+        typeof competitor2Name === "string" && competitor2Name.trim()
+          ? competitor2Name.trim().slice(0, 60)
+          : "Competitor 2";
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: "gemini-helium",
+          system_instruction: `You are a sharp luxury beauty market intelligence analyst. Analyze competing salon information strictly grounded in what was pasted. Never advise cheap discounting — always focus on higher-value positioning, stronger consultation experience, better trust proof, and differentiated packaging so "${cleanSalon}" wins clients in "${cleanCity}" at full margin.`,
+          input: [
+            {
+              type: "text",
+              text: `Analyze these local competitors in ${cleanCity} for ${cleanSalon}:
+
+${name1}:
+${c1.slice(0, 2500) || "(Not provided)"}
+
+${name2}:
+${c2.slice(0, 2500) || "(Not provided)"}
+
+Return strictly matching JSON with:
+- pricingGaps: array of 3 crisp insights about pricing blind spots or upsell gaps
+- serviceWeaknesses: array of 3 crisp service or positioning weaknesses
+- recurringComplaints: array of 3 client friction points/complaints to exploit (or likely gaps if no reviews provided)
+- counterStrategies: array of EXACTLY 3 objects ({ title, angle, actionStep, marketingHook }) forming a 3-point Counter-Positioning Strategy without discounting`,
+            },
+          ],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                pricingGaps: { type: "array", items: { type: "string" } },
+                serviceWeaknesses: { type: "array", items: { type: "string" } },
+                recurringComplaints: { type: "array", items: { type: "string" } },
+                counterStrategies: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      angle: { type: "string" },
+                      actionStep: { type: "string" },
+                      marketingHook: { type: "string" },
+                    },
+                    required: ["title", "angle", "actionStep", "marketingHook"],
+                  },
+                },
+              },
+              required: [
+                "pricingGaps",
+                "serviceWeaknesses",
+                "recurringComplaints",
+                "counterStrategies",
+              ],
+            },
+          },
+        })
+      );
+
+      const rawText =
+        "output_text" in interaction && typeof interaction.output_text === "string"
+          ? interaction.output_text.trim()
+          : "";
+      if (!rawText) {
+        res.status(502).json({ error: "Empty AI response. Please try again." });
+        return;
+      }
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/```\s*$/, "")
+        .trim();
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+
+      res.json({
+        report: {
+          pricingGaps: Array.isArray(parsed.pricingGaps)
+            ? parsed.pricingGaps.map(String).slice(0, 4)
+            : [],
+          serviceWeaknesses: Array.isArray(parsed.serviceWeaknesses)
+            ? parsed.serviceWeaknesses.map(String).slice(0, 4)
+            : [],
+          recurringComplaints: Array.isArray(parsed.recurringComplaints)
+            ? parsed.recurringComplaints.map(String).slice(0, 4)
+            : [],
+          counterStrategies: Array.isArray(parsed.counterStrategies)
+            ? parsed.counterStrategies.slice(0, 3).map((item, i) => {
+                const obj = (item ?? {}) as Record<string, unknown>;
+                return {
+                  title: String(obj.title || `Counter-Move ${i + 1}`),
+                  angle: String(obj.angle || ""),
+                  actionStep: String(obj.actionStep || ""),
+                  marketingHook: String(obj.marketingHook || ""),
+                };
+              })
+            : [],
+        },
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number };
+      console.error("Error in /api/competitor-radar:", err);
+      res.status(errorObj?.status === 403 ? 403 : 500).json({
+        error:
+          errorObj?.status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : "Unable to analyze competitors right now. Please try again.",
+      });
+    }
+  });
+
+  // 6) Profit-Margin & Dead-Hour Value-Add Bundle Generator
+  app.post("/api/margin-bundles", async (req: Request, res: Response) => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(500).json({
+          error:
+            "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
+        });
+        return;
+      }
+
+      const {
+        salonName,
+        city,
+        branchName,
+        serviceName,
+        servicePrice,
+        productCost,
+        commissionPct,
+        slowDay,
+        slowHours,
+        netProfitPerHour,
+      } = req.body ?? {};
+
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "Atelier Salon";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+      const cleanService =
+        typeof serviceName === "string" && serviceName.trim()
+          ? serviceName.trim().slice(0, 80)
+          : "Dimensional Balayage";
+      const price = Math.max(0, Number(servicePrice) || 4500);
+      const cost = Math.max(0, Number(productCost) || 650);
+      const comm = Math.max(0, Math.min(90, Number(commissionPct) || 20));
+      const profitHr = Math.round(Number(netProfitPerHour) || 0);
+      const cleanDay =
+        typeof slowDay === "string" && slowDay.trim()
+          ? slowDay.trim().slice(0, 40)
+          : "Tuesday";
+      const cleanHours =
+        typeof slowHours === "string" && slowHours.trim()
+          ? slowHours.trim().slice(0, 50)
+          : "11:00 AM – 3:00 PM";
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: "gemini-helium",
+          system_instruction: `You are a luxury salon profitability CFO and pricing strategist. Never recommend discounting base service prices. Design 2 high-margin Value-Add Bundles for "${cleanSalon}" (${typeof branchName === "string" ? branchName : "Main Studio"}, ${cleanCity}) that add a low-cost, high-perceived-value complimentary ritual to fill dead hours while preserving net profit per chair hour.`,
+          input: [
+            {
+              type: "text",
+              text: `Create 2 high-margin Value-Add Bundles for this slow window:
+Service: ${cleanService}
+Full Service Price: ₹${price}
+Consumable Cost: ₹${cost}
+Stylist Commission: ${comm}%
+Current Net Profit / Chair Hour: ₹${profitHr}
+Slow Window: ${cleanDay}, ${cleanHours}
+
+Return strictly matching JSON with:
+- bundles: array of EXACTLY 2 objects ({ name, complimentaryAddOn, addOnCost, perceivedValue, headlineOffer, pitchLine, marginProtectionNote })`,
+            },
+          ],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                bundles: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      name: { type: "string" },
+                      complimentaryAddOn: { type: "string" },
+                      addOnCost: { type: "string" },
+                      perceivedValue: { type: "string" },
+                      headlineOffer: { type: "string" },
+                      pitchLine: { type: "string" },
+                      marginProtectionNote: { type: "string" },
+                    },
+                    required: [
+                      "name",
+                      "complimentaryAddOn",
+                      "addOnCost",
+                      "perceivedValue",
+                      "headlineOffer",
+                      "pitchLine",
+                      "marginProtectionNote",
+                    ],
+                  },
+                },
+              },
+              required: ["bundles"],
+            },
+          },
+        })
+      );
+
+      const rawText =
+        "output_text" in interaction && typeof interaction.output_text === "string"
+          ? interaction.output_text.trim()
+          : "";
+      if (!rawText) {
+        res.status(502).json({ error: "Empty AI response. Please try again." });
+        return;
+      }
+      const cleaned = rawText
+        .replace(/^```json\s*/i, "")
+        .replace(/```\s*$/, "")
+        .trim();
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+
+      res.json({
+        bundles: Array.isArray(parsed.bundles)
+          ? parsed.bundles.slice(0, 2).map((item, i) => {
+              const obj = (item ?? {}) as Record<string, unknown>;
+              return {
+                name: String(obj.name || `Value-Add Bundle ${i + 1}`),
+                complimentaryAddOn: String(obj.complimentaryAddOn || ""),
+                addOnCost: String(obj.addOnCost || "₹180"),
+                perceivedValue: String(obj.perceivedValue || "₹1,200"),
+                headlineOffer: String(obj.headlineOffer || ""),
+                pitchLine: String(obj.pitchLine || ""),
+                marginProtectionNote: String(obj.marginProtectionNote || ""),
+              };
+            })
+          : [],
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number };
+      console.error("Error in /api/margin-bundles:", err);
+      res.status(errorObj?.status === 403 ? 403 : 500).json({
+        error:
+          errorObj?.status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : "Unable to generate value-add bundles right now.",
+      });
+    }
+  });
+
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({

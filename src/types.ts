@@ -61,6 +61,8 @@ export interface LookbookEntry {
   shape: CardShape;
   analysis: TransformationAnalysis;
   createdAt: string;
+  stylistName?: string;
+  branchName?: string;
   isUserSaved?: boolean;
   isSupabase?: boolean;
 }
@@ -107,5 +109,130 @@ export interface ConsultFormula {
   stylistNotes: string;
   lipLinerOrTonerPairing: string;
   maintenanceAdvice: string;
+}
+
+export type AppMode = 'marketing' | 'workspace';
+
+export type MarketingPage = 'home' | 'features' | 'pricing' | 'lookbook';
+
+export type WorkspaceView =
+  | 'overview'
+  | 'studio'
+  | 'virtual-chair'
+  | 'empty-chair'
+  | 'google-review'
+  | 'lead-quiz'
+  | 'leaderboard'
+  | 'competitor-radar'
+  | 'margin-simulator'
+  | 'my-lookbook'
+  | 'settings';
+
+export interface SalonBrandProfile {
+  salonName: string;
+  city: string;
+  instagramHandle: string;
+  whatsappNumber: string;
+  brandTone: BrandTone;
+  branches: string[];
+  stylists: string[];
+}
+
+export interface SalonLead {
+  id: string;
+  name: string;
+  whatsappNumber: string;
+  quizType: 'hair' | 'bridal';
+  goals: string[];
+  recommendedPackage: string;
+  budgetRange: string;
+  eventTimeline: string;
+  branchName: string;
+  createdAt: string;
+  isSupabase?: boolean;
+}
+
+export interface QuizRecommendation {
+  packageName: string;
+  tagline: string;
+  includedServices: string[];
+  estimatedBudget: string;
+  bookingTip: string;
+}
+
+export interface CompetitorStrategy {
+  title: string;
+  angle: string;
+  actionStep: string;
+  marketingHook: string;
+}
+
+export interface CompetitorRadarReport {
+  pricingGaps: string[];
+  serviceWeaknesses: string[];
+  recurringComplaints: string[];
+  counterStrategies: CompetitorStrategy[];
+}
+
+export interface MarginBundle {
+  name: string;
+  complimentaryAddOn: string;
+  addOnCost: string;
+  perceivedValue: string;
+  headlineOffer: string;
+  pitchLine: string;
+  marginProtectionNote: string;
+}
+
+export interface EmptyChairBroadcast {
+  title: string;
+  tone: string;
+  message: string;
+}
+
+export interface StorySlideScript {
+  frame: string;
+  visual: string;
+  textOverlay: string;
+  stickerCta: string;
+}
+
+export interface EmptyChairCampaign {
+  whatsappBroadcasts: EmptyChairBroadcast[];
+  instagramStoryScript: StorySlideScript[];
+  scarcitySms: string;
+}
+
+export interface GoogleReviewResult {
+  seoReply: string;
+  altShortReply: string;
+  gbpPost: {
+    headline: string;
+    body: string;
+    ctaText: string;
+    keywords: string[];
+  };
+}
+
+export interface ComboPackage {
+  name: string;
+  tagline: string;
+  includedServices: string[];
+  anchorPrice: string;
+  comboPrice: string;
+  savingsNote: string;
+  targetClient: string;
+  marginTip: string;
+}
+
+export interface LuxuryServiceDescription {
+  serviceName: string;
+  luxuryDescription: string;
+  upsellHint: string;
+}
+
+export interface MenuOptimizerPlan {
+  comboPackages: ComboPackage[];
+  luxuryDescriptions: LuxuryServiceDescription[];
 }
 

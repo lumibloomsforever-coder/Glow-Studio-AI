@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   CardShape,
   LookbookEntry,
+  SalonLead,
   ServiceCategory,
   TransformationAnalysis,
 } from '../types';
@@ -9,6 +10,7 @@ import { mapServiceToFilter } from '../types';
 
 export const TRANSFORMATIONS_BUCKET = 'transformations';
 export const LOOKBOOK_TABLE = 'lookbook';
+export const LEADS_TABLE = 'salon_leads';
 
 const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -69,6 +71,23 @@ export interface SupabaseLookbookRow {
   before_url: string | null;
   after_url: string | null;
   caption: string | null;
+  stylist_name?: string | null;
+  branch_name?: string | null;
+  created_at?: string | null;
+}
+
+export interface SupabaseLeadRow {
+  id: string | number;
+  name?: string | null;
+  client_name?: string | null;
+  whatsapp?: string | null;
+  whatsapp_number?: string | null;
+  quiz_type?: string | null;
+  goals?: string[] | string | null;
+  recommended_package?: string | null;
+  budget_range?: string | null;
+  event_timeline?: string | null;
+  branch_name?: string | null;
   created_at?: string | null;
 }
 
@@ -151,8 +170,32 @@ function mapRowToLookbookEntry(
     afterImage: row.after_url,
     shape: shapeFromId(id, index),
     analysis,
+    stylistName: (row.stylist_name || 'Senior Stylist').trim(),
+    branchName: (row.branch_name || 'Sarabha Nagar Flagship').trim(),
     createdAt: (row.created_at || new Date().toISOString()).slice(0, 10),
     isUserSaved: true,
+    isSupabase: true,
+  };
+}
+
+function mapLeadRow(row: SupabaseLeadRow): SalonLead {
+  const goalsArr = Array.isArray(row.goals)
+    ? row.goals.map(String)
+    : typeof row.goals === 'string' && row.goals.trim()
+    ? row.goals.split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
+
+  return {
+    id: String(row.id),
+    name: (row.name || row.client_name || 'Studio Lead').trim(),
+    whatsappNumber: (row.whatsapp_number || row.whatsapp || '').trim(),
+    quizType: row.quiz_type === 'bridal' ? 'bridal' : 'hair',
+    goals: goalsArr,
+    recommendedPackage: (row.recommended_package || 'Signature Consultation').trim(),
+    budgetRange: (row.budget_range || 'Custom').trim(),
+    eventTimeline: (row.event_timeline || 'Upcoming').trim(),
+    branchName: (row.branch_name || 'Sarabha Nagar Flagship').trim(),
+    createdAt: (row.created_at || new Date().toISOString()).slice(0, 10),
     isSupabase: true,
   };
 }
@@ -160,15 +203,11 @@ function mapRowToLookbookEntry(
 async function imageSourceToBlob(src: string): Promise<{ blob: Blob; ext: string }> {
   if (src.startsWith('data:')) {
     const commaIdx = src.indexOf(',');
-    if (commaIdx === -1) {
-      throw new Error('Invalid image data.');
-    }
+    if (commaIdx === -1) throw new Error('Invalid image data.');
     const header = src.slice(5, commaIdx);
     const mime = header.split(';')[0]?.toLowerCase() || 'image/jpeg';
     const ext = ALLOWED_IMAGE_TYPES[mime];
-    if (!ext) {
-      throw new Error('Only JPG, PNG, and WebP images can be uploaded.');
-    }
+    if (!ext) throw new Error('Only JPG, PNG, and WebP images can be uploaded.');
     const base64 = src.slice(commaIdx + 1);
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
@@ -178,11 +217,8 @@ async function imageSourceToBlob(src: string): Promise<{ blob: Blob; ext: string
     return { blob: new Blob([bytes], { type: mime }), ext };
   }
 
-  // Fallback for sample/local assets loaded by URL
   const res = await fetch(src);
-  if (!res.ok) {
-    throw new Error('Unable to read image file for upload.');
-  }
+  if (!res.ok) throw new Error('Unable to read image file for upload.');
   const rawBlob = await res.blob();
   const mime = (rawBlob.type || 'image/jpeg').toLowerCase();
   const ext = ALLOWED_IMAGE_TYPES[mime] || 'jpg';
@@ -245,6 +281,8 @@ export async function saveTransformationToSupabase(params: {
   beforeImage: string;
   afterImage: string;
   caption: string;
+  stylistName?: string;
+  branchName?: string;
   title?: string;
   instagramHandle?: string;
   promoSticker?: string;
@@ -263,7 +301,7 @@ export async function saveTransformationToSupabase(params: {
     uploadTransformationImage(params.afterImage, 'after'),
   ]);
 
-  const rowPayload = {
+  const basePayload = {
     salon_name: params.salonName.trim(),
     city: params.city.trim(),
     service: params.service.trim(),
@@ -272,11 +310,32 @@ export async function saveTransformationToSupabase(params: {
     caption: params.caption.trim(),
   };
 
-  const { data, error } = await supabase
+  const extendedPayload = {
+    ...basePayload,
+    stylist_name: (params.stylistName || 'Senior Stylist').trim(),
+    branch_name: (params.branchName || 'Sarabha Nagar Flagship').trim(),
+  };
+
+  let { data, error } = await supabase
     .from(LOOKBOOK_TABLE)
-    .insert(rowPayload)
-    .select('id, salon_name, city, service, before_url, after_url, caption')
+    .insert(extendedPayload)
+    .select('*')
     .single();
+
+  // Graceful fallback if the user's lookbook table hasn't added stylist_name/branch_name columns yet
+  if (
+    error &&
+    (error.message.toLowerCase().includes('stylist_name') ||
+      error.message.toLowerCase().includes('branch_name'))
+  ) {
+    const retry = await supabase
+      .from(LOOKBOOK_TABLE)
+      .insert(basePayload)
+      .select('*')
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     throw new Error(`Failed to save transformation to lookbook: ${error.message}`);
@@ -302,6 +361,10 @@ export async function saveTransformationToSupabase(params: {
     beforeImage: inserted.before_url || beforeUrl,
     afterImage: inserted.after_url || afterUrl,
     shape: savedShape,
+    stylistName:
+      inserted.stylist_name || params.stylistName || 'Senior Stylist',
+    branchName:
+      inserted.branch_name || params.branchName || 'Sarabha Nagar Flagship',
     analysis: params.analysis ?? {
       lookbookTitle: deriveTitleFromRow(inserted.caption, params.service),
       technique: params.service,
@@ -328,15 +391,12 @@ export async function fetchLookbookEntries(): Promise<LookbookEntry[]> {
 
   const { data, error } = await supabase
     .from(LOOKBOOK_TABLE)
-    .select('id, salon_name, city, service, before_url, after_url, caption, created_at')
+    .select('*')
     .order('created_at', { ascending: false });
 
   if (error) {
-    // Fallback in case the user's lookbook table omits created_at
     if (error.message.toLowerCase().includes('created_at')) {
-      const retry = await supabase
-        .from(LOOKBOOK_TABLE)
-        .select('id, salon_name, city, service, before_url, after_url, caption');
+      const retry = await supabase.from(LOOKBOOK_TABLE).select('*');
       if (retry.error || !Array.isArray(retry.data)) {
         throw new Error(
           retry.error?.message || 'Unable to load saved lookbook entries.'
@@ -356,11 +416,67 @@ export async function fetchLookbookEntries(): Promise<LookbookEntry[]> {
 }
 
 export async function deleteLookbookEntryFromSupabase(id: string): Promise<void> {
-  if (!supabase) {
-    throw new Error('Supabase is not configured.');
-  }
+  if (!supabase) throw new Error('Supabase is not configured.');
   const { error } = await supabase.from(LOOKBOOK_TABLE).delete().eq('id', id);
+  if (error) throw new Error(`Failed to remove entry: ${error.message}`);
+}
+
+export async function fetchSalonLeads(): Promise<SalonLead[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from(LEADS_TABLE)
+    .select('*')
+    .order('created_at', { ascending: false });
+
   if (error) {
-    throw new Error(`Failed to remove entry: ${error.message}`);
+    if (error.message.toLowerCase().includes('created_at')) {
+      const retry = await supabase.from(LEADS_TABLE).select('*');
+      if (retry.error || !Array.isArray(retry.data)) return [];
+      return (retry.data as SupabaseLeadRow[]).map(mapLeadRow);
+    }
+    return [];
   }
+  return Array.isArray(data) ? (data as SupabaseLeadRow[]).map(mapLeadRow) : [];
+}
+
+export async function saveSalonLeadToSupabase(lead: Omit<SalonLead, 'id' | 'createdAt' | 'isSupabase'>): Promise<{
+  saved: SalonLead;
+  syncedToSupabase: boolean;
+}> {
+  const localLead: SalonLead = {
+    ...lead,
+    id: `lead-${Date.now()}`,
+    createdAt: new Date().toISOString().slice(0, 10),
+    isSupabase: false,
+  };
+
+  if (!supabase) {
+    return { saved: localLead, syncedToSupabase: false };
+  }
+
+  const payload = {
+    name: lead.name.trim(),
+    whatsapp_number: lead.whatsappNumber.trim(),
+    quiz_type: lead.quizType,
+    goals: lead.goals.join(', '),
+    recommended_package: lead.recommendedPackage,
+    budget_range: lead.budgetRange,
+    event_timeline: lead.eventTimeline,
+    branch_name: lead.branchName,
+  };
+
+  const { data, error } = await supabase
+    .from(LEADS_TABLE)
+    .insert(payload)
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    return { saved: localLead, syncedToSupabase: false };
+  }
+
+  return {
+    saved: mapLeadRow(data as SupabaseLeadRow),
+    syncedToSupabase: true,
+  };
 }

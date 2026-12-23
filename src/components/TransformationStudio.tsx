@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Upload,
   X,
@@ -24,6 +24,7 @@ import type {
   LookbookEntry,
   PostFormat,
   CardShape,
+  SalonBrandProfile,
 } from '../types';
 import { SAMPLE_SETS } from '../data/samples';
 import {
@@ -68,6 +69,10 @@ type StudioTab = 'create' | 'dashboard' | 'slider' | 'vision' | 'social';
 
 interface TransformationStudioProps {
   onSaveToLookbook: (entry: LookbookEntry) => void;
+  brandProfile?: SalonBrandProfile;
+  selectedBranch?: string;
+  embeddedMode?: 'social-kit' | 'consult';
+  onKitGenerated?: () => void;
 }
 
 const CopyButton: React.FC<{ text: string; label?: string }> = ({
@@ -235,18 +240,61 @@ const PhotoDropZone: React.FC<PhotoDropZoneProps> = ({
 
 export const TransformationStudio: React.FC<TransformationStudioProps> = ({
   onSaveToLookbook,
+  brandProfile,
+  selectedBranch,
+  embeddedMode,
+  onKitGenerated,
 }) => {
-  const [workspaceMode, setWorkspaceMode] = useState<'social-kit' | 'consult'>('social-kit');
+  const [workspaceMode, setWorkspaceMode] = useState<'social-kit' | 'consult'>(
+    embeddedMode ?? 'social-kit'
+  );
   const [activeTab, setActiveTab] = useState<StudioTab>('create');
-  const [salonName, setSalonName] = useState('Maison Kaur Hair Studio');
-  const [instagramHandle, setInstagramHandle] = useState('@maisonkaurstudio');
+  const [salonName, setSalonName] = useState(
+    brandProfile?.salonName || 'Maison Kaur Hair Studio'
+  );
+  const [instagramHandle, setInstagramHandle] = useState(
+    brandProfile?.instagramHandle || '@maisonkaurstudio'
+  );
   const [promoSticker, setPromoSticker] = useState('20% Off First Color Visit');
-  const [city, setCity] = useState('');
-  const [brandTone, setBrandTone] = useState<BrandTone>('Luxury & Editorial');
+  const [city, setCity] = useState(brandProfile?.city || '');
+  const [brandTone, setBrandTone] = useState<BrandTone>(
+    brandProfile?.brandTone || 'Luxury & Editorial'
+  );
+  const [stylistName, setStylistName] = useState(
+    brandProfile?.stylists?.[0] || 'Rhea Kaur'
+  );
+  const [branchName, setBranchName] = useState(
+    selectedBranch && selectedBranch !== 'All Branches'
+      ? selectedBranch
+      : brandProfile?.branches?.[0] || 'Sarabha Nagar Flagship'
+  );
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory>(
     'Hair Color & Balayage'
   );
   const [postFormat, setPostFormat] = useState<PostFormat>('instagram-square');
+
+  useEffect(() => {
+    if (embeddedMode) setWorkspaceMode(embeddedMode);
+  }, [embeddedMode]);
+
+  useEffect(() => {
+    if (selectedBranch && selectedBranch !== 'All Branches') {
+      setBranchName(selectedBranch);
+    }
+  }, [selectedBranch]);
+
+  useEffect(() => {
+    if (!brandProfile) return;
+    if (brandProfile.salonName) setSalonName(brandProfile.salonName);
+    if (brandProfile.city) setCity(brandProfile.city);
+    if (brandProfile.instagramHandle !== undefined) {
+      setInstagramHandle(brandProfile.instagramHandle);
+    }
+    if (brandProfile.brandTone) setBrandTone(brandProfile.brandTone);
+    if (brandProfile.stylists?.[0] && !stylistName) {
+      setStylistName(brandProfile.stylists[0]);
+    }
+  }, [brandProfile, stylistName]);
 
   const [beforeImage, setBeforeImage] = useState<string | null>(null);
   const [afterImage, setAfterImage] = useState<string | null>(null);
@@ -355,6 +403,7 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
       }
 
       setAnalysis(payload.analysis as TransformationAnalysis);
+      onKitGenerated?.();
       setActiveTab('dashboard');
       requestAnimationFrame(() => {
         outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -415,6 +464,8 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
         beforeImage,
         afterImage,
         caption: analysis.instagramCaption || title,
+        stylistName: stylistName.trim() || 'Senior Stylist',
+        branchName,
         title,
         instagramHandle: resolvedHandle,
         promoSticker: resolvedPromo || undefined,
@@ -842,65 +893,78 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
     );
   };
 
-  return (
-    <section
-      id="live-studio"
-      className="border-b border-[#B2969B]/55 bg-[#F6EFEA] py-16 md:py-24"
-    >
-      <div className="mx-auto max-w-[1200px] px-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-[12px] font-semibold tracking-[0.14em] uppercase text-[#7D6267]">
-              Live Transformation Studio
-            </p>
-            <h2 className="mt-2 font-script text-[clamp(2.5rem,3.8vw,3.5rem)] leading-[1.08] text-[#3D2C30]">
-              Craft a client-ready transformation kit
-            </h2>
-          </div>
-          <p className="max-w-[44ch] text-[14px] leading-[1.65] text-[#634B50]">
-            Powered by Gemini Vision. Upload your chair photos or click any
-            sample pair to test collages, Reel scripts, and offer stamps.
-          </p>
-        </div>
+  const isEmbedded = Boolean(embeddedMode);
+  const WrapperTag = isEmbedded ? 'div' : 'section';
 
-        {/* Major Studio Mode Switcher: Before & After Social Kit | Virtual Consultation Previewer */}
-        <div
-          role="tablist"
-          aria-label="Studio workspace mode"
-          className="mt-10 flex flex-wrap items-center gap-3"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={workspaceMode === 'social-kit'}
-            onClick={() => setWorkspaceMode('social-kit')}
-            className={`rounded-full border px-6 py-3 text-[13px] font-semibold tracking-[0.06em] uppercase transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-              workspaceMode === 'social-kit'
-                ? 'border-[#C88F98] bg-[#C88F98] text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)]'
-                : 'border-[#B2969B] bg-[#F6EFEA] text-[#3D2C30] hover:border-[#C88F98]'
-            }`}
-          >
-            Before &amp; After Social Kit
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={workspaceMode === 'consult'}
-            onClick={() => setWorkspaceMode('consult')}
-            className={`rounded-full border px-6 py-3 text-[13px] font-semibold tracking-[0.06em] uppercase transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-              workspaceMode === 'consult'
-                ? 'border-[#C88F98] bg-[#C88F98] text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)]'
-                : 'border-[#B2969B] bg-[#F6EFEA] text-[#3D2C30] hover:border-[#C88F98]'
-            }`}
-          >
-            Virtual Consultation Previewer
-          </button>
-        </div>
+  return (
+    <WrapperTag
+      id={isEmbedded ? undefined : 'live-studio'}
+      className={
+        isEmbedded
+          ? ''
+          : 'border-b border-[#B2969B]/55 bg-[#F6EFEA] py-16 md:py-24'
+      }
+    >
+      <div className={isEmbedded ? '' : 'mx-auto max-w-[1200px] px-6'}>
+        {!isEmbedded && (
+          <>
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-[12px] font-semibold tracking-[0.14em] uppercase text-[#7D6267]">
+                  Live Transformation Studio
+                </p>
+                <h2 className="mt-2 font-script text-[clamp(2.5rem,3.8vw,3.5rem)] leading-[1.08] text-[#3D2C30]">
+                  Craft a client-ready transformation kit
+                </h2>
+              </div>
+              <p className="max-w-[44ch] text-[14px] leading-[1.65] text-[#634B50]">
+                Powered by Gemini Vision. Upload your chair photos or click any
+                sample pair to test collages, Reel scripts, and offer stamps.
+              </p>
+            </div>
+
+            {/* Major Studio Mode Switcher: Before & After Social Kit | Virtual Consultation Previewer */}
+            <div
+              role="tablist"
+              aria-label="Studio workspace mode"
+              className="mt-10 flex flex-wrap items-center gap-3"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceMode === 'social-kit'}
+                onClick={() => setWorkspaceMode('social-kit')}
+                className={`rounded-full border px-6 py-3 text-[13px] font-semibold tracking-[0.06em] uppercase transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  workspaceMode === 'social-kit'
+                    ? 'border-[#C88F98] bg-[#C88F98] text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)]'
+                    : 'border-[#B2969B] bg-[#F6EFEA] text-[#3D2C30] hover:border-[#C88F98]'
+                }`}
+              >
+                Before &amp; After Social Kit
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceMode === 'consult'}
+                onClick={() => setWorkspaceMode('consult')}
+                className={`rounded-full border px-6 py-3 text-[13px] font-semibold tracking-[0.06em] uppercase transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  workspaceMode === 'consult'
+                    ? 'border-[#C88F98] bg-[#C88F98] text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)]'
+                    : 'border-[#B2969B] bg-[#F6EFEA] text-[#3D2C30] hover:border-[#C88F98]'
+                }`}
+              >
+                Virtual Consultation Previewer
+              </button>
+            </div>
+          </>
+        )}
 
         {/* Main Ballet Slipper Tabbed Workspace Card */}
         <div
           ref={outputRef}
-          className="vintage-scallop-card mt-5 overflow-hidden rounded-[26px] bg-[#DEC6CE]/50"
+          className={`vintage-scallop-card overflow-hidden rounded-[26px] bg-[#DEC6CE]/50 ${
+            isEmbedded ? '' : 'mt-5'
+          }`}
         >
           {workspaceMode === 'consult' ? (
             <div className="p-6 sm:p-8">
@@ -1006,6 +1070,60 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
                         {BRAND_TONES.map((tone) => (
                           <option key={tone} value={tone}>
                             {tone}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Stylist Attribution & Branch Row */}
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="stylist-name"
+                        className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#634B50]"
+                      >
+                        Stylist Attribution (Leaderboard)
+                      </label>
+                      <input
+                        id="stylist-name"
+                        list="salon-stylists-list"
+                        type="text"
+                        value={stylistName}
+                        onChange={(e) => setStylistName(e.target.value)}
+                        placeholder="Enter or pick stylist name"
+                        className="w-full rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2.5 text-[14px] text-[#3D2C30] focus:border-[#C88F98] focus:outline-none focus:ring-1 focus:ring-[#C88F98]"
+                      />
+                      <datalist id="salon-stylists-list">
+                        {(brandProfile?.stylists ?? ['Rhea Kaur', 'Simran Gill', 'Meera Kapoor']).map(
+                          (st) => (
+                            <option key={st} value={st} />
+                          )
+                        )}
+                      </datalist>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="branch-name"
+                        className="mb-1.5 block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#634B50]"
+                      >
+                        Branch Location
+                      </label>
+                      <select
+                        id="branch-name"
+                        value={branchName}
+                        onChange={(e) => setBranchName(e.target.value)}
+                        className="w-full rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2.5 text-[14px] text-[#3D2C30] focus:border-[#C88F98] focus:outline-none focus:ring-1 focus:ring-[#C88F98] cursor-pointer"
+                      >
+                        {(
+                          brandProfile?.branches ?? [
+                            'Sarabha Nagar Flagship',
+                            'Model Town Studio',
+                          ]
+                        ).map((br) => (
+                          <option key={br} value={br}>
+                            {br}
                           </option>
                         ))}
                       </select>
@@ -1351,6 +1469,6 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
           )}
         </div>
       </div>
-    </section>
+    </WrapperTag>
   );
 };

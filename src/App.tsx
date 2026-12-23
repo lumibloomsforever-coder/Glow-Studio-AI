@@ -3,37 +3,197 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Check, ArrowDownRight } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ValueSteps } from './components/ValueSteps';
+import { FeaturesSection } from './components/FeaturesSection';
+import { PricingSection } from './components/PricingSection';
 import { TransformationStudio } from './components/TransformationStudio';
 import { LookbookSection } from './components/LookbookSection';
+import { OperatingSystemLayout } from './components/OperatingSystemLayout';
+import { DashboardHome } from './components/workspace/DashboardHome';
+import { EmptyChairCampaigns } from './components/workspace/EmptyChairCampaigns';
+import { GoogleReviewAutopilot } from './components/workspace/GoogleReviewAutopilot';
+import { LeadQuizModule } from './components/workspace/LeadQuizModule';
+import { StylistLeaderboard } from './components/workspace/StylistLeaderboard';
+import { CompetitorGapRadar } from './components/workspace/CompetitorGapRadar';
+import { MarginSimulator } from './components/workspace/MarginSimulator';
+import { MyPublicLookbook } from './components/workspace/MyPublicLookbook';
+import { BrandSettings } from './components/workspace/BrandSettings';
 import { SEED_LOOKBOOK } from './data/samples';
 import {
   isSupabaseConfigured,
   fetchLookbookEntries,
   deleteLookbookEntryFromSupabase,
+  fetchSalonLeads,
 } from './lib/supabase';
-import type { LookbookEntry } from './types';
+import type {
+  AppMode,
+  LookbookEntry,
+  MarketingPage,
+  SalonBrandProfile,
+  SalonLead,
+  WorkspaceView,
+} from './types';
+
+const BRAND_STORAGE_KEY = 'glowstudio_brand_profile_v2';
+const METRICS_STORAGE_KEY = 'glowstudio_workspace_metrics_v1';
+const LEADS_STORAGE_KEY = 'glowstudio_salon_leads_v1';
+
+const DEFAULT_BRANCHES = ['Sarabha Nagar Flagship', 'Model Town Studio'];
+const DEFAULT_STYLISTS = ['Rhea Kaur', 'Simran Gill', 'Meera Kapoor'];
+
+const DEFAULT_BRAND_PROFILE: SalonBrandProfile = {
+  salonName: 'Maison Kaur Hair Studio',
+  city: 'Ludhiana, Punjab',
+  instagramHandle: '@maisonkaurstudio',
+  whatsappNumber: '+91 98765 43210',
+  brandTone: 'Luxury & Editorial',
+  branches: DEFAULT_BRANCHES,
+  stylists: DEFAULT_STYLISTS,
+};
+
+function loadBrandProfile(): SalonBrandProfile {
+  try {
+    const raw = localStorage.getItem(BRAND_STORAGE_KEY);
+    if (!raw) return DEFAULT_BRAND_PROFILE;
+    const parsed = JSON.parse(raw) as Partial<SalonBrandProfile>;
+    return {
+      salonName:
+        typeof parsed.salonName === 'string' && parsed.salonName.trim()
+          ? parsed.salonName
+          : DEFAULT_BRAND_PROFILE.salonName,
+      city:
+        typeof parsed.city === 'string' && parsed.city.trim()
+          ? parsed.city
+          : DEFAULT_BRAND_PROFILE.city,
+      instagramHandle:
+        typeof parsed.instagramHandle === 'string'
+          ? parsed.instagramHandle
+          : DEFAULT_BRAND_PROFILE.instagramHandle,
+      whatsappNumber:
+        typeof parsed.whatsappNumber === 'string'
+          ? parsed.whatsappNumber
+          : DEFAULT_BRAND_PROFILE.whatsappNumber,
+      brandTone:
+        parsed.brandTone === 'Luxury & Editorial' ||
+        parsed.brandTone === 'Warm & Friendly' ||
+        parsed.brandTone === 'Trendy & Gen-Z'
+          ? parsed.brandTone
+          : DEFAULT_BRAND_PROFILE.brandTone,
+      branches:
+        Array.isArray(parsed.branches) && parsed.branches.length > 0
+          ? parsed.branches.map(String)
+          : DEFAULT_BRANCHES,
+      stylists:
+        Array.isArray(parsed.stylists) && parsed.stylists.length > 0
+          ? parsed.stylists.map(String)
+          : DEFAULT_STYLISTS,
+    };
+  } catch {
+    return DEFAULT_BRAND_PROFILE;
+  }
+}
+
+interface WorkspaceMetrics {
+  kitsGenerated: number;
+  campaignsGenerated: number;
+  lookbookViews: number;
+}
+
+function loadMetrics(): WorkspaceMetrics {
+  try {
+    const raw = localStorage.getItem(METRICS_STORAGE_KEY);
+    if (!raw) return { kitsGenerated: 0, campaignsGenerated: 0, lookbookViews: 142 };
+    const parsed = JSON.parse(raw) as Partial<WorkspaceMetrics>;
+    return {
+      kitsGenerated: Number(parsed.kitsGenerated) || 0,
+      campaignsGenerated: Number(parsed.campaignsGenerated) || 0,
+      lookbookViews: Number(parsed.lookbookViews) || 142,
+    };
+  } catch {
+    return { kitsGenerated: 0, campaignsGenerated: 0, lookbookViews: 142 };
+  }
+}
+
+function loadLocalLeads(): SalonLead[] {
+  try {
+    const raw = localStorage.getItem(LEADS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as SalonLead[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function App() {
+  const [appMode, setAppMode] = useState<AppMode>('marketing');
+  const [marketingPage, setMarketingPage] = useState<MarketingPage>('home');
+  const [workspaceView, setWorkspaceView] = useState<WorkspaceView>('overview');
+  const [selectedBranch, setSelectedBranch] = useState<string>('All Branches');
+
+  const [brandProfile, setBrandProfile] = useState<SalonBrandProfile>(() =>
+    loadBrandProfile()
+  );
+  const [metrics, setMetrics] = useState<WorkspaceMetrics>(() => loadMetrics());
+
   const [savedEntries, setSavedEntries] = useState<LookbookEntry[]>([]);
+  const [leads, setLeads] = useState<SalonLead[]>(() => loadLocalLeads());
   const [isLoadingLookbook, setIsLoadingLookbook] = useState<boolean>(
     isSupabaseConfigured
   );
-  const [toast, setToast] = useState<{ title: string } | null>(null);
+  const [toast, setToast] = useState<{
+    title: string;
+    subtitle: string;
+    ctaLabel: string;
+    onCta: () => void;
+  } | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BRAND_STORAGE_KEY, JSON.stringify(brandProfile));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [brandProfile]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(METRICS_STORAGE_KEY, JSON.stringify(metrics));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [metrics]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(leads));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [leads]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
     setIsLoadingLookbook(true);
 
-    fetchLookbookEntries()
-      .then((rows) => {
+    Promise.all([fetchLookbookEntries(), fetchSalonLeads()])
+      .then(([rows, remoteLeads]) => {
         if (!active) return;
         setSavedEntries(rows);
+        if (remoteLeads.length > 0) {
+          setLeads((prev) => {
+            const ids = new Set(remoteLeads.map((l) => l.id));
+            return [
+              ...remoteLeads,
+              ...prev.filter((local) => !local.isSupabase && !ids.has(local.id)),
+            ];
+          });
+        }
       })
       .catch(() => {
         // Keep sample lookbook visible if Supabase fetch fails
@@ -47,23 +207,85 @@ export default function App() {
     };
   }, []);
 
-  const scrollTo = useCallback((selector: string) => {
-    const el = document.querySelector(selector);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Multi-branch attribution on seeded cards so franchise switching feels vivid immediately
+  const attributedSeeds = useMemo<LookbookEntry[]>(
+    () =>
+      SEED_LOOKBOOK.map((item, idx) => ({
+        ...item,
+        stylistName:
+          item.stylistName ||
+          brandProfile.stylists[idx % brandProfile.stylists.length] ||
+          'Senior Stylist',
+        branchName:
+          item.branchName ||
+          brandProfile.branches[idx % brandProfile.branches.length] ||
+          'Sarabha Nagar Flagship',
+      })),
+    [brandProfile.stylists, brandProfile.branches]
+  );
+
+  // Module E: Filtered datasets by selected branch
+  const filteredSavedEntries = useMemo(() => {
+    if (selectedBranch === 'All Branches') return savedEntries;
+    return savedEntries.filter(
+      (item) => (item.branchName || brandProfile.branches[0]) === selectedBranch
+    );
+  }, [savedEntries, selectedBranch, brandProfile.branches]);
+
+  const filteredAllEntries = useMemo(() => {
+    const merged = [...savedEntries, ...attributedSeeds];
+    if (selectedBranch === 'All Branches') return merged;
+    return merged.filter((item) => item.branchName === selectedBranch);
+  }, [savedEntries, attributedSeeds, selectedBranch]);
+
+  const filteredLeads = useMemo(() => {
+    if (selectedBranch === 'All Branches') return leads;
+    return leads.filter((lead) => lead.branchName === selectedBranch);
+  }, [leads, selectedBranch]);
+
+  const showToast = useCallback(
+    (title: string, subtitle: string, ctaLabel: string, onCta: () => void) => {
+      setToast({ title, subtitle, ctaLabel, onCta });
+      setTimeout(() => {
+        setToast((current) => (current?.subtitle === subtitle ? null : current));
+      }, 5500);
+    },
+    []
+  );
+
+  const openWorkspace = useCallback((view: WorkspaceView = 'overview') => {
+    setAppMode('workspace');
+    setWorkspaceView(view);
+    if (view === 'my-lookbook') {
+      setMetrics((prev) => ({ ...prev, lookbookViews: prev.lookbookViews + 1 }));
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleSaveToLookbook = useCallback((entry: LookbookEntry) => {
-    setSavedEntries((prev) => [
-      entry,
-      ...prev.filter((item) => item.id !== entry.id),
-    ]);
-    setToast({ title: entry.title });
-    setTimeout(() => {
-      setToast((current) => (current?.title === entry.title ? null : current));
-    }, 5500);
+  const openMarketingPage = useCallback((page: MarketingPage) => {
+    setAppMode('marketing');
+    setMarketingPage(page);
+    if (page === 'lookbook') {
+      setMetrics((prev) => ({ ...prev, lookbookViews: prev.lookbookViews + 1 }));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  const handleSaveToLookbook = useCallback(
+    (entry: LookbookEntry) => {
+      setSavedEntries((prev) => [
+        entry,
+        ...prev.filter((item) => item.id !== entry.id),
+      ]);
+      showToast(
+        'Saved to Public Lookbook',
+        entry.title,
+        'View',
+        () => openWorkspace('my-lookbook')
+      );
+    },
+    [openWorkspace, showToast]
+  );
 
   const handleDeleteEntry = useCallback(
     async (id: string) => {
@@ -76,30 +298,257 @@ export default function App() {
     [savedEntries]
   );
 
-  const allEntries = [...savedEntries, ...SEED_LOOKBOOK];
+  const handleLeadCaptured = useCallback(
+    (lead: SalonLead, synced: boolean) => {
+      setLeads((prev) => [lead, ...prev.filter((item) => item.id !== lead.id)]);
+      showToast(
+        synced ? 'Lead Saved to Supabase' : 'Lead Captured',
+        `${lead.name} · ${lead.recommendedPackage}`,
+        'Inbox',
+        () => openWorkspace('lead-quiz')
+      );
+    },
+    [openWorkspace, showToast]
+  );
+
+  const handleSaveBrandProfile = useCallback(
+    (next: SalonBrandProfile) => {
+      setBrandProfile(next);
+      if (
+        selectedBranch !== 'All Branches' &&
+        !next.branches.includes(selectedBranch)
+      ) {
+        setSelectedBranch('All Branches');
+      }
+      showToast(
+        'Brand & Branch Settings Saved',
+        `${next.salonName} · ${next.branches.length} branches`,
+        'Overview',
+        () => openWorkspace('overview')
+      );
+    },
+    [selectedBranch, openWorkspace, showToast]
+  );
+
+  const incrementKits = useCallback(() => {
+    setMetrics((prev) => ({ ...prev, kitsGenerated: prev.kitsGenerated + 1 }));
+  }, []);
+
+  const incrementCampaigns = useCallback(() => {
+    setMetrics((prev) => ({
+      ...prev,
+      campaignsGenerated: prev.campaignsGenerated + 1,
+    }));
+  }, []);
+
+  const allPublicEntries = [...savedEntries, ...attributedSeeds];
+
+  if (appMode === 'workspace') {
+    return (
+      <>
+        <OperatingSystemLayout
+          activeView={workspaceView}
+          brandProfile={brandProfile}
+          selectedBranch={selectedBranch}
+          savedCount={filteredSavedEntries.length}
+          leadsCount={filteredLeads.length}
+          onBranchChange={setSelectedBranch}
+          onSelectView={openWorkspace}
+          onOpenPublicLookbook={() => openMarketingPage('lookbook')}
+          onSwitchToMarketing={() => openMarketingPage('home')}
+        >
+          {workspaceView === 'overview' && (
+            <DashboardHome
+              brandProfile={brandProfile}
+              selectedBranch={selectedBranch}
+              transformationsCount={
+                filteredSavedEntries.length + metrics.kitsGenerated
+              }
+              lookbookViews={metrics.lookbookViews}
+              leadsCount={filteredLeads.length}
+              savedCampaignsCount={metrics.campaignsGenerated}
+              onNavigate={openWorkspace}
+            />
+          )}
+
+          {workspaceView === 'studio' && (
+            <TransformationStudio
+              brandProfile={brandProfile}
+              selectedBranch={selectedBranch}
+              embeddedMode="social-kit"
+              onSaveToLookbook={handleSaveToLookbook}
+              onKitGenerated={incrementKits}
+            />
+          )}
+
+          {workspaceView === 'virtual-chair' && (
+            <TransformationStudio
+              brandProfile={brandProfile}
+              selectedBranch={selectedBranch}
+              embeddedMode="consult"
+              onSaveToLookbook={handleSaveToLookbook}
+            />
+          )}
+
+          {workspaceView === 'empty-chair' && (
+            <EmptyChairCampaigns
+              brandProfile={brandProfile}
+              onCampaignGenerated={incrementCampaigns}
+            />
+          )}
+
+          {workspaceView === 'google-review' && (
+            <GoogleReviewAutopilot
+              brandProfile={brandProfile}
+              onCampaignGenerated={incrementCampaigns}
+            />
+          )}
+
+          {workspaceView === 'lead-quiz' && (
+            <LeadQuizModule
+              brandProfile={brandProfile}
+              selectedBranch={selectedBranch}
+              leads={filteredLeads}
+              onLeadCaptured={handleLeadCaptured}
+            />
+          )}
+
+          {workspaceView === 'leaderboard' && (
+            <StylistLeaderboard
+              brandProfile={brandProfile}
+              selectedBranch={selectedBranch}
+              entries={filteredAllEntries}
+            />
+          )}
+
+          {workspaceView === 'competitor-radar' && (
+            <CompetitorGapRadar
+              brandProfile={brandProfile}
+              onCampaignGenerated={incrementCampaigns}
+            />
+          )}
+
+          {workspaceView === 'margin-simulator' && (
+            <MarginSimulator
+              brandProfile={brandProfile}
+              selectedBranch={selectedBranch}
+              onCampaignGenerated={incrementCampaigns}
+            />
+          )}
+
+          {workspaceView === 'my-lookbook' && (
+            <MyPublicLookbook
+              brandProfile={brandProfile}
+              savedEntries={filteredSavedEntries}
+              isLoading={isLoadingLookbook}
+              onDeleteEntry={handleDeleteEntry}
+              onGoToStudio={() => openWorkspace('studio')}
+              onOpenPublicLookbook={() => openMarketingPage('lookbook')}
+            />
+          )}
+
+          {workspaceView === 'settings' && (
+            <BrandSettings
+              brandProfile={brandProfile}
+              onSaveProfile={handleSaveBrandProfile}
+            />
+          )}
+        </OperatingSystemLayout>
+
+        {toast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-20 lg:bottom-5 right-5 z-50 flex items-center gap-4 rounded-full border border-[#DEC6CE] bg-[#3D2C30] px-5 py-3 text-[#F6EFEA] shadow-[0_18px_48px_rgba(61,44,48,0.3)]"
+          >
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C88F98] text-white">
+              <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+            </span>
+            <div className="text-[12px]">
+              <p className="font-semibold leading-tight uppercase tracking-[0.06em]">
+                {toast.title}
+              </p>
+              <p className="mt-0.5 text-[12px] text-[#F6EFEA]/80">{toast.subtitle}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const action = toast.onCta;
+                setToast(null);
+                action();
+              }}
+              className="ml-1 inline-flex items-center gap-1 border-b border-[#C88F98] pb-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#DEC6CE] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {toast.ctaLabel}
+              <ArrowDownRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F6EFEA] text-[#3D2C30]">
-      <Navbar onTryStudio={() => scrollTo('#live-studio')} />
+      <Navbar
+        mode={appMode}
+        activePage={marketingPage}
+        onModeChange={(nextMode) =>
+          nextMode === 'workspace'
+            ? openWorkspace('overview')
+            : openMarketingPage('home')
+        }
+        onSelectPage={openMarketingPage}
+        onOpenDashboard={() => openWorkspace('overview')}
+      />
 
       <main>
-        <HeroSection
-          onLaunchStudio={() => scrollTo('#live-studio')}
-          onExploreLookbook={() => scrollTo('#client-lookbook')}
-        />
+        {marketingPage === 'home' && (
+          <>
+            <HeroSection
+              onLaunchStudio={() => openWorkspace('studio')}
+              onExploreLookbook={() => openMarketingPage('lookbook')}
+            />
+            <ValueSteps />
+            <FeaturesSection onOpenTool={(view) => openWorkspace(view)} />
+            <PricingSection onSelectPlan={() => openWorkspace('overview')} />
+            <LookbookSection
+              entries={allPublicEntries}
+              isLoading={isLoadingLookbook}
+              onDeleteEntry={handleDeleteEntry}
+            />
+          </>
+        )}
 
-        <ValueSteps />
+        {marketingPage === 'features' && (
+          <>
+            <FeaturesSection onOpenTool={(view) => openWorkspace(view)} />
+            <ValueSteps />
+            <TransformationStudio
+              brandProfile={brandProfile}
+              selectedBranch={selectedBranch}
+              onSaveToLookbook={handleSaveToLookbook}
+              onKitGenerated={incrementKits}
+            />
+          </>
+        )}
 
-        <TransformationStudio onSaveToLookbook={handleSaveToLookbook} />
+        {marketingPage === 'pricing' && (
+          <PricingSection
+            standalone
+            onSelectPlan={() => openWorkspace('overview')}
+          />
+        )}
 
-        <LookbookSection
-          entries={allEntries}
-          isLoading={isLoadingLookbook}
-          onDeleteEntry={handleDeleteEntry}
-        />
+        {marketingPage === 'lookbook' && (
+          <LookbookSection
+            entries={allPublicEntries}
+            isLoading={isLoadingLookbook}
+            onDeleteEntry={handleDeleteEntry}
+          />
+        )}
       </main>
 
-      {/* Vintage Romantic Footer */}
       <footer className="border-t border-[#B2969B]/60 bg-[#F6EFEA] py-12">
         <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center">
           <div>
@@ -107,31 +556,45 @@ export default function App() {
               GlowStudio AI
             </p>
             <p className="mt-2 text-[13px] text-[#7D6267]">
-              Editorial transformation marketing for hair salons, bridal artists &amp; spas.
+              Full-stack B2B Salon Operating System for hair salons, bridal artists &amp; multi-branch spas.
             </p>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-7 text-[12px] font-semibold tracking-[0.06em] uppercase text-[#634B50]">
+          <nav className="flex flex-wrap items-center gap-6 text-[12px] font-semibold tracking-[0.06em] uppercase text-[#634B50]">
             <button
               type="button"
-              onClick={() => scrollTo('#how-it-works')}
+              onClick={() => openMarketingPage('home')}
               className="hover:text-[#C88F98] transition-colors cursor-pointer"
             >
-              How It Works
+              Home
             </button>
             <button
               type="button"
-              onClick={() => scrollTo('#live-studio')}
+              onClick={() => openMarketingPage('features')}
               className="hover:text-[#C88F98] transition-colors cursor-pointer"
             >
-              Live Studio
+              Features
             </button>
             <button
               type="button"
-              onClick={() => scrollTo('#client-lookbook')}
+              onClick={() => openMarketingPage('pricing')}
               className="hover:text-[#C88F98] transition-colors cursor-pointer"
             >
-              Client Lookbook
+              Pricing
+            </button>
+            <button
+              type="button"
+              onClick={() => openMarketingPage('lookbook')}
+              className="hover:text-[#C88F98] transition-colors cursor-pointer"
+            >
+              Public Lookbook
+            </button>
+            <button
+              type="button"
+              onClick={() => openWorkspace('overview')}
+              className="text-[#C88F98] hover:text-[#3D2C30] transition-colors cursor-pointer"
+            >
+              Command Center
             </button>
           </nav>
         </div>
@@ -141,36 +604,6 @@ export default function App() {
           <span>Crafted for romantic modern beauty ateliers.</span>
         </div>
       </footer>
-
-      {/* Save Confirmation Toast */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-4 rounded-full border border-[#DEC6CE] bg-[#3D2C30] px-5 py-3 text-[#F6EFEA] shadow-[0_18px_48px_rgba(61,44,48,0.3)]"
-        >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C88F98] text-white">
-            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-          </span>
-          <div className="text-[12px]">
-            <p className="font-semibold leading-tight uppercase tracking-[0.06em]">
-              Added to Lookbook
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#F6EFEA]/80">{toast.title}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setToast(null);
-              scrollTo('#client-lookbook');
-            }}
-            className="ml-1 inline-flex items-center gap-1 border-b border-[#C88F98] pb-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#DEC6CE] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            View
-            <ArrowDownRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }
