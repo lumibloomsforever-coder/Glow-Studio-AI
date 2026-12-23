@@ -1,0 +1,6 @@
+{
+  "name": "GlowStudio AI",
+  "description": "Luxury AI transformation studio for hair salons, bridal makeup artists, and spas. Turn raw phone photos into branded before-and-after sliders, localized Instagram captions, and shareable client lookbooks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

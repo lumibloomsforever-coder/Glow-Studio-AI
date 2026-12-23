@@ -1,0 +1,95 @@
+import type { ConsultShade } from '../types';
+
+export const HAIR_SHADES: ConsultShade[] = [
+  {
+    id: 'honey-caramel',
+    name: 'Honey Caramel',
+    hex: '#C68B59',
+    family: 'Warm Golden',
+    description: 'Sunlit caramel ribbons that brighten dark brunettes with soft warmth.',
+    defaultPos: { x: 50, y: 29, scale: 1.0 },
+  },
+  {
+    id: 'espresso-gloss',
+    name: 'Espresso Gloss',
+    hex: '#3B231A',
+    family: 'Rich Neutral',
+    description: 'Deep liquid-silk espresso veil designed for mirror-shine depth.',
+    defaultPos: { x: 50, y: 29, scale: 1.0 },
+  },
+  {
+    id: 'rose-gold-tint',
+    name: 'Rose Gold Tint',
+    hex: '#D48C94',
+    family: 'Soft Romantic',
+    description: 'Sheer ballet-rose blush glaze with warm champagne light reflection.',
+    defaultPos: { x: 50, y: 29, scale: 1.0 },
+  },
+  {
+    id: 'champagne-blonde',
+    name: 'Champagne Blonde',
+    hex: '#E6CFAF',
+    family: 'Luminous Beige',
+    description: 'Creamy beige-champagne brightening glaze with zero brassiness.',
+    defaultPos: { x: 50, y: 29, scale: 1.0 },
+  },
+  {
+    id: 'burgundy-wine',
+    name: 'Burgundy Wine',
+    hex: '#6E2639',
+    family: 'Deep Berry',
+    description: 'Velvet plum-burgundy dimension crafted for South Asian undertones.',
+    defaultPos: { x: 50, y: 29, scale: 1.0 },
+  },
+  {
+    id: 'copper-auburn',
+    name: 'Copper Auburn',
+    hex: '#A84A28',
+    family: 'Spiced Warmth',
+    description: 'Editorial cinnamon-copper sheen with luminous amber mid-lengths.',
+    defaultPos: { x: 50, y: 29, scale: 1.0 },
+  },
+];
+
+export const LIP_SHADES: ConsultShade[] = [
+  {
+    id: 'warm-blush-rose',
+    name: 'Warm Blush Rose',
+    hex: '#C88F98',
+    family: 'Romantic Nude',
+    description: 'Effortless everyday rose-blush tint for daytime bridal prep.',
+    defaultPos: { x: 49, y: 39.5, scale: 1.0 },
+  },
+  {
+    id: 'dusty-mauve',
+    name: 'Dusty Mauve',
+    hex: '#9E6B74',
+    family: 'Cool-Neutral',
+    description: 'Poised vintage mauve that photographs softly under golden hour light.',
+    defaultPos: { x: 49, y: 39.5, scale: 1.0 },
+  },
+  {
+    id: 'royal-bridal-crimson',
+    name: 'Royal Bridal Crimson',
+    hex: '#9B1B30',
+    family: 'Classic Bridal',
+    description: 'Regal blue-red crimson tailored for traditional lehenga ceremonies.',
+    defaultPos: { x: 49, y: 39.5, scale: 1.0 },
+  },
+  {
+    id: 'terracotta-nude',
+    name: 'Terracotta Nude',
+    hex: '#B86B58',
+    family: 'Warm Earth',
+    description: 'Sun-baked cinnamon nude that flatters warm olive & golden complexions.',
+    defaultPos: { x: 49, y: 39.5, scale: 1.0 },
+  },
+  {
+    id: 'berry-velvet',
+    name: 'Berry Velvet',
+    hex: '#7A2848',
+    family: 'Evening Glam',
+    description: 'Plush crushed-berry stain perfect for cocktail & reception evenings.',
+    defaultPos: { x: 49, y: 39.5, scale: 1.0 },
+  },
+];

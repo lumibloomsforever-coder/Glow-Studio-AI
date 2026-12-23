@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  --font-script: "Yellowtail", Georgia, cursive;
+  --font-serif: "Yellowtail", Georgia, cursive;
+  --font-sans: "Josefin Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-linen: #F6EFEA;
+  --color-linen-deep: #E3D2C4;
+  --color-ballet: #DEC6CE;
+  --color-blush: #C88F98;
+  --color-blush-dark: #B37781;
+  --color-plum: #3D2C30;
+  --color-plum-soft: #634B50;
+  --color-dusty: #B2969B;
+  --color-dusty-dark: #7D6267;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F6EFEA;
+    color: #3D2C30;
+    scroll-padding-top: 84px;
+  }
+
+  .font-script {
+    font-family: var(--font-script);
+    font-weight: 400;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Creative Vintage Editorial Shapes & Borders */
+.vintage-double-frame {
+  border: 1px solid #B2969B;
+  outline: 1px solid #B2969B;
+  outline-offset: 5px;
+}
+
+.vintage-scallop-card {
+  position: relative;
+  background-color: #F6EFEA;
+  border: 1px solid #B2969B;
+  box-shadow:
+    inset 0 0 0 4px #F6EFEA,
+    inset 0 0 0 5px rgba(178, 150, 155, 0.72),
+    0 12px 32px rgba(61, 44, 48, 0.08);
+}
+
+.vintage-scallop-edge {
+  position: relative;
+  background:
+    radial-gradient(circle at 12px 0, transparent 7px, #B2969B 7.5px, #B2969B 8.5px, #F6EFEA 9px) top / 24px 12px repeat-x,
+    radial-gradient(circle at 12px 12px, transparent 7px, #B2969B 7.5px, #B2969B 8.5px, #F6EFEA 9px) bottom / 24px 12px repeat-x,
+    linear-gradient(#F6EFEA, #F6EFEA) center / 100% calc(100% - 22px) no-repeat;
+  border-left: 1px solid #B2969B;
+  border-right: 1px solid #B2969B;
+}
+
+.shape-arch {
+  border-radius: 9999px 9999px 18px 18px;
+}
+
+.shape-capsule {
+  border-radius: 9999px;
+}
+
+.petal-frame-1 {
+  border-radius: 62% 38% 52% 48% / 56% 62% 38% 44%;
+}
+
+.petal-frame-2 {
+  border-radius: 46% 54% 60% 40% / 58% 42% 58% 42%;
+}
+
+.petal-frame-3 {
+  border-radius: 56% 44% 42% 58% / 44% 58% 42% 56%;
+}
+
+/* Vintage Blush Rose Range Input */
+input[type="range"].blush-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #E3D2C4;
+  border: 1px solid #B2969B;
+  outline: none;
+}
+
+input[type="range"].blush-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #C88F98;
+  border: 2px solid #F6EFEA;
+  box-shadow: 0 3px 10px rgba(61, 44, 48, 0.22);
+  cursor: pointer;
+}
+
+input[type="range"].blush-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #C88F98;
+  border: 2px solid #F6EFEA;
+  box-shadow: 0 3px 10px rgba(61, 44, 48, 0.22);
+  cursor: pointer;
+}
+
+/* Custom hairline vintage scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F6EFEA;
+}
+::-webkit-scrollbar-thumb {
+  background: #DEC6CE;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #C88F98;
+}
