@@ -9,6 +9,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { CompetitorRadarReport, SalonBrandProfile } from '../../types';
+import { buildFallbackCompetitorRadar } from '../../utils/aiFallbacks';
 
 interface CompetitorGapRadarProps {
   brandProfile: SalonBrandProfile;
@@ -75,32 +76,38 @@ export const CompetitorGapRadar: React.FC<CompetitorGapRadarProps> = ({
         }),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.error || 'Could not analyze competitors.');
+      if (!res.ok || !payload?.report) {
+        throw new Error(payload?.error || 'Using studio fallback');
       }
       setReport(payload.report as CompetitorRadarReport);
       onCampaignGenerated();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Network error analyzing market gaps.'
+    } catch {
+      setReport(
+        buildFallbackCompetitorRadar({
+          salonName: brandProfile.salonName,
+          city: city.trim() || brandProfile.city || 'Ludhiana, Punjab',
+          competitor1Name: comp1Name.trim() || 'Rival Salon A',
+          competitor2Name: comp2Name.trim() || 'Rival Salon B',
+        })
       );
+      onCampaignGenerated();
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full max-w-full min-w-0">
       <form
         onSubmit={handleAnalyze}
-        className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/50 p-6 sm:p-8 space-y-5"
+        className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/50 p-4 sm:p-8 space-y-5"
       >
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#B2969B]/55 pb-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
               Local Market Intelligence · Zero Discounting
             </p>
-            <h2 className="mt-1 font-script text-[34px] leading-none text-[#3D2C30]">
+            <h2 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
               Competitor Gap Radar
             </h2>
           </div>

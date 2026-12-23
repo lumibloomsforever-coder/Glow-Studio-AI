@@ -16,6 +16,7 @@ import type {
   SalonLead,
 } from '../../types';
 import { saveSalonLeadToSupabase } from '../../lib/supabase';
+import { buildFallbackQuizRecommendation } from '../../utils/aiFallbacks';
 
 interface LeadQuizModuleProps {
   brandProfile: SalonBrandProfile;
@@ -104,6 +105,7 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
   const handleGenerateRecommendation = async () => {
     setError(null);
     setIsRecommending(true);
+    const chosenGoals = goals.length > 0 ? goals : [goalOptions[0]];
     try {
       const res = await fetch('/api/lead-quiz-recommend', {
         method: 'POST',
@@ -113,21 +115,29 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
           city: brandProfile.city,
           branchName: leadBranch,
           quizType,
-          goals: goals.length > 0 ? goals : [goalOptions[0]],
+          goals: chosenGoals,
           eventTimeline,
           budgetRange,
         }),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.error || 'Could not create recommendation.');
+      if (!res.ok || !payload?.recommendation) {
+        throw new Error(payload?.error || 'Using studio fallback');
       }
       setRecommendation(payload.recommendation as QuizRecommendation);
       setStep(4);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to generate tailored match.'
-      );
+    } catch {
+      const fallback = buildFallbackQuizRecommendation({
+        salonName: brandProfile.salonName,
+        city: brandProfile.city,
+        branchName: leadBranch,
+        quizType,
+        goals: chosenGoals,
+        eventTimeline,
+        budgetRange,
+      });
+      setRecommendation(fallback);
+      setStep(4);
     } finally {
       setIsRecommending(false);
     }
@@ -199,11 +209,11 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
     <div className="space-y-6">
       {/* Sub-view Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-[#B2969B] bg-[#DEC6CE]/45 p-1">
+        <div className="inline-flex max-w-full flex-wrap rounded-[24px] sm:rounded-full border border-[#B2969B] bg-[#DEC6CE]/45 p-1 gap-1">
           <button
             type="button"
             onClick={() => setSubTab('quiz')}
-            className={`rounded-full px-5 py-2 text-[11px] font-semibold tracking-[0.06em] uppercase transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 sm:px-5 py-2 text-[10px] sm:text-[11px] font-semibold tracking-[0.05em] uppercase transition-all cursor-pointer ${
               subTab === 'quiz'
                 ? 'bg-[#C88F98] text-white shadow-sm'
                 : 'text-[#634B50] hover:text-[#3D2C30]'
@@ -214,7 +224,7 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
           <button
             type="button"
             onClick={() => setSubTab('inbox')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[11px] font-semibold tracking-[0.06em] uppercase transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 sm:px-5 py-2 text-[10px] sm:text-[11px] font-semibold tracking-[0.05em] uppercase transition-all cursor-pointer ${
               subTab === 'inbox'
                 ? 'bg-[#C88F98] text-white shadow-sm'
                 : 'text-[#634B50] hover:text-[#3D2C30]'
@@ -244,14 +254,14 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
       </div>
 
       {subTab === 'quiz' ? (
-        <div className="vintage-scallop-card mx-auto max-w-[740px] rounded-[28px] bg-[#DEC6CE]/50 p-6 sm:p-8">
+        <div className="vintage-scallop-card mx-auto w-full max-w-[740px] rounded-[28px] bg-[#DEC6CE]/50 p-4 sm:p-8">
           {/* Progress indicator */}
-          <div className="mb-6 flex items-center justify-between border-b border-[#B2969B]/55 pb-4">
-            <div>
-              <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-[#7D6267]">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-[#B2969B]/55 pb-4">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-[#7D6267] break-words">
                 {brandProfile.salonName} · Step {step} of 4
               </p>
-              <h2 className="mt-0.5 font-script text-[32px] leading-none text-[#3D2C30]">
+              <h2 className="mt-0.5 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
                 Bridal &amp; Hair Matchmaker Quiz
               </h2>
             </div>
@@ -412,7 +422,7 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
                 <p className="mb-2 text-[11px] font-bold tracking-[0.08em] uppercase text-[#634B50]">
                   When is your appointment or event?
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {TIMELINES.map((t) => (
                     <button
                       key={t}
@@ -434,7 +444,7 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
                 <p className="mb-2 text-[11px] font-bold tracking-[0.08em] uppercase text-[#634B50]">
                   Comfort Budget Range
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {BUDGETS.map((b) => (
                     <button
                       key={b}

@@ -11,10 +11,84 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === "production";
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { "User-Agent": "aistudio-build" } },
-});
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+/**
+ * Shared server-side Gemini API key lookup in exact requested priority order.
+ */
+function resolveGeminiApiKey(): string {
+  return (
+    process.env.VITE_GEMINI_API_KEY ||
+    process.env.VITE_API_KEY ||
+    process.env.GEMINI_API_KEY ||
+    process.env.API_KEY ||
+    ""
+  ).trim();
+}
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+  });
+}
+
+function extractInteractionText(interaction: unknown): string {
+  if (!interaction || typeof interaction !== "object") return "";
+  const obj = interaction as {
+    output_text?: unknown;
+    steps?: Array<{
+      type?: string;
+      content?: Array<{ type?: string; text?: string }>;
+    }>;
+  };
+  if (typeof obj.output_text === "string" && obj.output_text.trim()) {
+    return obj.output_text.trim();
+  }
+  if (Array.isArray(obj.steps)) {
+    const joined = obj.steps
+      .filter((s) => s?.type === "model_output" && Array.isArray(s.content))
+      .flatMap((s) => s.content || [])
+      .filter((c) => c?.type === "text" && typeof c.text === "string")
+      .map((c) => c.text as string)
+      .join("")
+      .trim();
+    if (joined) return joined;
+  }
+  return "";
+}
+
+/**
+ * Safely strips markdown code fences and recovers JSON payloads before JSON.parse().
+ */
+function safeParseGeminiJson<T = Record<string, unknown>>(rawText: string): T {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error("Empty JSON response");
+  }
+  const withoutFences = trimmed
+    .replace(/^```(?:json|JSON)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  try {
+    return JSON.parse(withoutFences) as T;
+  } catch {
+    const firstBrace = withoutFences.indexOf("{");
+    const lastBrace = withoutFences.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(withoutFences.slice(firstBrace, lastBrace + 1)) as T;
+    }
+    const firstBracket = withoutFences.indexOf("[");
+    const lastBracket = withoutFences.lastIndexOf("]");
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      return JSON.parse(withoutFences.slice(firstBracket, lastBracket + 1)) as T;
+    }
+    throw new Error("Unable to parse JSON from AI response");
+  }
+}
 
 interface ParsedImage {
   mime_type: string;
@@ -77,7 +151,8 @@ async function startServer() {
 
   app.post("/api/transform", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -175,7 +250,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: systemInstruction,
           input: [
             {
@@ -255,10 +330,7 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({
           error: "The AI vision analysis returned an empty response. Please try again.",
@@ -266,16 +338,7 @@ Return strictly matching JSON with:
         return;
       }
 
-      let parsed: Record<string, unknown>;
-      try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        const cleaned = rawText
-          .replace(/^```json\s*/i, "")
-          .replace(/```\s*$/, "")
-          .trim();
-        parsed = JSON.parse(cleaned);
-      }
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
 
       const rawHashtags = Array.isArray(parsed.hashtags) ? parsed.hashtags : [];
       const hashtags = rawHashtags
@@ -337,7 +400,8 @@ Return strictly matching JSON with:
 
   app.post("/api/consult", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -410,7 +474,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: systemInstruction,
           input: [
             {
@@ -454,10 +518,7 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({
           error: "The AI consultation returned an empty response. Please try again.",
@@ -465,16 +526,7 @@ Return strictly matching JSON with:
         return;
       }
 
-      let parsed: Record<string, unknown>;
-      try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        const cleaned = rawText
-          .replace(/^```json\s*/i, "")
-          .replace(/```\s*$/, "")
-          .trim();
-        parsed = JSON.parse(cleaned);
-      }
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
 
       const rawScore = Number(parsed.undertoneMatchScore);
       const score = Number.isFinite(rawScore)
@@ -518,7 +570,8 @@ Return strictly matching JSON with:
   // 1) Empty-Chair Campaigns Generator
   app.post("/api/empty-chair", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -593,7 +646,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: systemInstruction,
           input: [{ type: "text", text: userPrompt }],
           store: false,
@@ -640,20 +693,13 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({ error: "Empty response from AI. Please try again." });
         return;
       }
 
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/, "")
-        .trim();
-      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
 
       const whatsappBroadcasts = Array.isArray(parsed.whatsappBroadcasts)
         ? parsed.whatsappBroadcasts.slice(0, 3).map((item, i) => {
@@ -701,7 +747,8 @@ Return strictly matching JSON with:
   // 2) Google Review Autopilot Generator
   app.post("/api/google-review", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -769,7 +816,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: systemInstruction,
           input: [{ type: "text", text: userPrompt }],
           store: false,
@@ -801,20 +848,13 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({ error: "Empty response from AI. Please try again." });
         return;
       }
 
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/, "")
-        .trim();
-      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
       const gbpRaw = (parsed.gbpPost ?? {}) as Record<string, unknown>;
 
       res.json({
@@ -847,7 +887,8 @@ Return strictly matching JSON with:
   // 3) Bridal & Menu Optimizer
   app.post("/api/menu-optimizer", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -896,7 +937,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: systemInstruction,
           input: [{ type: "text", text: userPrompt }],
           store: false,
@@ -954,20 +995,13 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({ error: "Empty response from AI. Please try again." });
         return;
       }
 
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/, "")
-        .trim();
-      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
 
       const comboPackages = Array.isArray(parsed.comboPackages)
         ? parsed.comboPackages.slice(0, 3).map((item, i) => {
@@ -1020,7 +1054,8 @@ Return strictly matching JSON with:
   // 4) Interactive Bridal & Hair Matchmaker Lead Quiz Recommendation
   app.post("/api/lead-quiz-recommend", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -1065,7 +1100,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: `You are a luxury salon concierge creating a bespoke service recommendation for a prospective client who just completed a short beauty matchmaker quiz for "${cleanSalon}" (${cleanBranch}, ${cleanCity}). Keep copy warm, editorial, specific, and exciting to book via WhatsApp.`,
           input: [
             {
@@ -1112,19 +1147,12 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({ error: "Empty AI response. Please try again." });
         return;
       }
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/, "")
-        .trim();
-      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
 
       res.json({
         recommendation: {
@@ -1152,7 +1180,8 @@ Return strictly matching JSON with:
   // 5) Competitor & Local Market Intelligence Radar
   app.post("/api/competitor-radar", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -1197,7 +1226,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: `You are a sharp luxury beauty market intelligence analyst. Analyze competing salon information strictly grounded in what was pasted. Never advise cheap discounting — always focus on higher-value positioning, stronger consultation experience, better trust proof, and differentiated packaging so "${cleanSalon}" wins clients in "${cleanCity}" at full margin.`,
           input: [
             {
@@ -1252,19 +1281,12 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({ error: "Empty AI response. Please try again." });
         return;
       }
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/, "")
-        .trim();
-      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
 
       res.json({
         report: {
@@ -1305,7 +1327,8 @@ Return strictly matching JSON with:
   // 6) Profit-Margin & Dead-Hour Value-Add Bundle Generator
   app.post("/api/margin-bundles", async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getGeminiClient();
+      if (!ai) {
         res.status(500).json({
           error:
             "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
@@ -1353,7 +1376,7 @@ Return strictly matching JSON with:
 
       const interaction = await withRetry(() =>
         ai.interactions.create({
-          model: "gemini-helium",
+          model: GEMINI_MODEL,
           system_instruction: `You are a luxury salon profitability CFO and pricing strategist. Never recommend discounting base service prices. Design 2 high-margin Value-Add Bundles for "${cleanSalon}" (${typeof branchName === "string" ? branchName : "Main Studio"}, ${cleanCity}) that add a low-cost, high-perceived-value complimentary ritual to fill dead hours while preserving net profit per chair hour.`,
           input: [
             {
@@ -1408,19 +1431,12 @@ Return strictly matching JSON with:
         })
       );
 
-      const rawText =
-        "output_text" in interaction && typeof interaction.output_text === "string"
-          ? interaction.output_text.trim()
-          : "";
+      const rawText = extractInteractionText(interaction);
       if (!rawText) {
         res.status(502).json({ error: "Empty AI response. Please try again." });
         return;
       }
-      const cleaned = rawText
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/, "")
-        .trim();
-      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
 
       res.json({
         bundles: Array.isArray(parsed.bundles)

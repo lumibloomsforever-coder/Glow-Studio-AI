@@ -283,7 +283,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
           <button
             type="button"
             onClick={() => handleSelectTool('overview')}
-            className="font-script text-[26px] sm:text-[30px] leading-none text-[#3D2C30] truncate cursor-pointer"
+            className="min-w-0 max-w-[140px] sm:max-w-none font-script text-[24px] sm:text-[30px] leading-none text-[#3D2C30] truncate cursor-pointer text-left"
           >
             {brandProfile.salonName || 'GlowStudio AI'}
           </button>
@@ -414,8 +414,8 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
         </aside>
 
         {/* CENTER WORKSPACE */}
-        <main className="min-w-0 flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
-          <div className="mx-auto max-w-[1040px] space-y-6">
+        <main className="w-full max-w-full min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-[1040px] min-w-0 space-y-6">
             {/* Friendly 3-Step Quick Start Bar */}
             <div className="rounded-[20px] border border-[#B2969B]/65 bg-[#E3D2C4]/40 px-4 py-3.5 sm:px-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -431,7 +431,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSelectTool(step.target)}
-                          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition-all cursor-pointer ${
+                          className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-[12px] font-semibold text-left transition-all cursor-pointer ${
                             isCurrent
                               ? 'border-[#C88F98] bg-[#C88F98] text-white shadow-sm'
                               : step.done
@@ -454,7 +454,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
                               step.num
                             )}
                           </span>
-                          <span className="whitespace-nowrap">{step.label}</span>
+                          <span className="sm:whitespace-nowrap break-words">{step.label}</span>
                         </button>
                         {idx < quickStartSteps.length - 1 && (
                           <ArrowRight
@@ -472,7 +472,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
             {/* Plain-English Tool Header & 1-Line Helper Subtitle */}
             <div className="flex flex-col gap-1 border-b border-[#B2969B]/45 pb-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <h1 className="font-script text-[32px] sm:text-[36px] leading-none text-[#3D2C30]">
+                <h1 className="font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
                   {currentMeta.title}
                 </h1>
                 <p className="mt-1.5 text-[14px] leading-[1.55] text-[#634B50]">

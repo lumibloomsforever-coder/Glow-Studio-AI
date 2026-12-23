@@ -35,6 +35,7 @@ import {
   renderConsultToCanvas,
   downloadConsultationCardPng,
 } from '../utils/consultCanvas';
+import { buildFallbackConsultFormula } from '../utils/aiFallbacks';
 
 interface VirtualConsultationPreviewerProps {
   salonName: string;
@@ -450,15 +451,18 @@ export const VirtualConsultationPreviewer: React.FC<
         }),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.error || 'Could not generate undertone formula.');
+      if (!res.ok || !payload?.formula) {
+        throw new Error(payload?.error || 'Using studio fallback');
       }
       setFormula(payload.formula as ConsultFormula);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Network error while generating AI consultation formula.'
+    } catch {
+      setFormula(
+        buildFallbackConsultFormula({
+          city: resolvedCity,
+          mode,
+          shadeName: selectedShade.name,
+          finish,
+        })
       );
     } finally {
       setIsConsulting(false);
@@ -1123,7 +1127,7 @@ export const VirtualConsultationPreviewer: React.FC<
               type="button"
               onClick={handleGetFormula}
               disabled={isConsulting || !originalUrl}
-              className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-6 py-3 text-[12px] font-semibold tracking-[0.06em] uppercase text-white shadow-[0_8px_22px_rgba(200,143,152,0.4)] hover:bg-[#B37781] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#C88F98] px-5 sm:px-6 py-3 text-[12px] font-semibold tracking-[0.06em] uppercase text-white shadow-[0_8px_22px_rgba(200,143,152,0.4)] hover:bg-[#B37781] transition-colors whitespace-normal sm:whitespace-nowrap text-center shrink-0 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
             >
               {isConsulting ? (
                 <>
@@ -1142,7 +1146,7 @@ export const VirtualConsultationPreviewer: React.FC<
               type="button"
               onClick={handleDownloadCard}
               disabled={isDownloading || !originalUrl}
-              className="inline-flex items-center gap-2 rounded-full border border-[#3D2C30] bg-[#3D2C30] px-6 py-3 text-[12px] font-semibold tracking-[0.06em] uppercase text-[#F6EFEA] hover:bg-[#543E43] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#3D2C30] bg-[#3D2C30] px-5 sm:px-6 py-3 text-[12px] font-semibold tracking-[0.06em] uppercase text-[#F6EFEA] hover:bg-[#543E43] transition-colors whitespace-normal sm:whitespace-nowrap text-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isDownloading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

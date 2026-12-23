@@ -10,6 +10,7 @@ import {
   Globe,
 } from 'lucide-react';
 import type { GoogleReviewResult, SalonBrandProfile } from '../../types';
+import { buildFallbackGoogleReviewResult } from '../../utils/aiFallbacks';
 
 interface GoogleReviewAutopilotProps {
   brandProfile: SalonBrandProfile;
@@ -73,36 +74,40 @@ export const GoogleReviewAutopilot: React.FC<GoogleReviewAutopilotProps> = ({
         }),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(
-          payload?.error || 'Could not generate review reply.'
-        );
+      if (!res.ok || !payload?.result) {
+        throw new Error(payload?.error || 'Using studio fallback');
       }
       setResult(payload.result as GoogleReviewResult);
       onCampaignGenerated();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Network error while generating reply.'
+    } catch {
+      setResult(
+        buildFallbackGoogleReviewResult({
+          salonName: brandProfile.salonName,
+          city: brandProfile.city,
+          brandTone: brandProfile.brandTone,
+          serviceName: serviceName.trim() || 'Signature Salon Service',
+          reviewerName: reviewerName.trim() || 'Valued Guest',
+          starRating,
+        })
       );
+      onCampaignGenerated();
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full max-w-full min-w-0">
       <form
         onSubmit={handleGenerate}
-        className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/50 p-6 sm:p-8 space-y-5"
+        className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/50 p-4 sm:p-8 space-y-5"
       >
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#B2969B]/55 pb-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
               Local SEO Reply Engine · {brandProfile.city}
             </p>
-            <h2 className="mt-1 font-script text-[34px] leading-none text-[#3D2C30]">
+            <h2 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
               Google Review Autopilot
             </h2>
           </div>
@@ -212,7 +217,7 @@ export const GoogleReviewAutopilot: React.FC<GoogleReviewAutopilotProps> = ({
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-7 py-3 text-[12px] font-semibold tracking-[0.08em] uppercase text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)] hover:bg-[#B37781] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#C88F98] px-6 sm:px-7 py-3 text-[12px] font-semibold tracking-[0.08em] uppercase text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)] hover:bg-[#B37781] transition-colors whitespace-normal sm:whitespace-nowrap text-center shrink-0 cursor-pointer disabled:opacity-60"
           >
             {isLoading ? (
               <>

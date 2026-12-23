@@ -8,6 +8,7 @@ import {
   Check,
 } from 'lucide-react';
 import type { MarginBundle, SalonBrandProfile } from '../../types';
+import { buildFallbackMarginBundles } from '../../utils/aiFallbacks';
 
 interface MarginSimulatorProps {
   brandProfile: SalonBrandProfile;
@@ -87,36 +88,45 @@ export const MarginSimulator: React.FC<MarginSimulatorProps> = ({
         }),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.error || 'Could not generate value-add bundles.');
+      if (!res.ok || !Array.isArray(payload.bundles) || payload.bundles.length === 0) {
+        throw new Error(payload?.error || 'Using studio fallback');
       }
-      setBundles(Array.isArray(payload.bundles) ? payload.bundles : []);
+      setBundles(payload.bundles);
       onCampaignGenerated();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Network error generating bundles.'
+    } catch {
+      setBundles(
+        buildFallbackMarginBundles({
+          serviceName: serviceName.trim() || 'Dimensional Balayage',
+          servicePrice: safePrice,
+          productCost: safeCost,
+          commissionPct: safeCommPct,
+          slowDay: slowDay.trim() || 'Tuesday',
+          slowHours: slowHours.trim() || '11:00 AM – 3:00 PM',
+          netProfitPerHour,
+        })
       );
+      onCampaignGenerated();
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/55 p-6 sm:p-8">
+    <div className="space-y-6 w-full max-w-full min-w-0">
+      <div className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/55 p-4 sm:p-8">
         <div className="border-b border-[#B2969B]/55 pb-4">
-          <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
+          <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267] break-words">
             Protect Profit Per Chair Hour · {selectedBranch}
           </p>
-          <h2 className="mt-1 font-script text-[34px] leading-none text-[#3D2C30]">
+          <h2 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
             Profit-Margin &amp; Dead-Hour Simulator
           </h2>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Calculator Inputs */}
-          <div className="lg:col-span-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+          <div className="lg:col-span-7 grid grid-cols-1 gap-4 md:grid-cols-2 min-w-0">
+            <div className="md:col-span-2">
               <label
                 htmlFor="ms-service"
                 className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#634B50]"
@@ -237,10 +247,10 @@ export const MarginSimulator: React.FC<MarginSimulatorProps> = ({
           </div>
 
           {/* Live Profit Readout Card */}
-          <div className="lg:col-span-5 vintage-double-frame flex flex-col justify-between rounded-[22px] bg-[#F6EFEA] p-6">
+          <div className="lg:col-span-5 min-w-0 vintage-double-frame flex flex-col justify-between rounded-[22px] bg-[#F6EFEA] p-4 sm:p-6">
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-[#C88F98]">
-                <Calculator className="h-4 w-4" />
+                <Calculator className="h-4 w-4 shrink-0" />
                 <span className="text-[11px] font-bold tracking-[0.12em] uppercase text-[#7D6267]">
                   Real-Time Chair Economics
                 </span>
@@ -250,7 +260,7 @@ export const MarginSimulator: React.FC<MarginSimulatorProps> = ({
                 <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#7D6267]">
                   Net Profit Per Chair Hour
                 </p>
-                <p className="mt-1 font-script text-[48px] leading-none text-[#3D2C30] tabular-nums">
+                <p className="mt-1 font-script text-[36px] sm:text-[48px] leading-none text-[#3D2C30] tabular-nums break-words">
                   ₹{netProfitPerHour.toLocaleString('en-IN')}
                 </p>
               </div>

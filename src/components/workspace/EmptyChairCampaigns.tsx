@@ -10,6 +10,7 @@ import {
   Film,
 } from 'lucide-react';
 import type { EmptyChairCampaign, SalonBrandProfile } from '../../types';
+import { buildFallbackEmptyChairCampaign } from '../../utils/aiFallbacks';
 
 interface EmptyChairCampaignsProps {
   brandProfile: SalonBrandProfile;
@@ -87,37 +88,44 @@ export const EmptyChairCampaigns: React.FC<EmptyChairCampaignsProps> = ({
         }),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(
-          payload?.error || 'Could not generate empty-chair campaign.'
-        );
+      if (!res.ok || !payload?.campaign) {
+        throw new Error(payload?.error || 'Using studio fallback');
       }
       setCampaign(payload.campaign as EmptyChairCampaign);
       onCampaignGenerated();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Network error while generating campaign.'
+    } catch {
+      setCampaign(
+        buildFallbackEmptyChairCampaign({
+          salonName: brandProfile.salonName,
+          city: brandProfile.city,
+          instagramHandle: brandProfile.instagramHandle,
+          brandTone: brandProfile.brandTone,
+          slotDay,
+          slotTime,
+          targetService,
+          offer,
+          seatsLeft,
+        })
       );
+      onCampaignGenerated();
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full max-w-full min-w-0">
       {/* Header + Form Card */}
       <form
         onSubmit={handleGenerate}
-        className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/50 p-6 sm:p-8 space-y-6"
+        className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/50 p-4 sm:p-8 space-y-6"
       >
         <div className="flex flex-col gap-2 border-b border-[#B2969B]/55 pb-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267] break-words">
               Auto-populated for {brandProfile.salonName} · {brandProfile.city}
             </p>
-            <h2 className="mt-1 font-script text-[34px] leading-none text-[#3D2C30]">
+            <h2 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
               Empty-Chair Fill Campaigns
             </h2>
           </div>
@@ -243,7 +251,7 @@ export const EmptyChairCampaigns: React.FC<EmptyChairCampaignsProps> = ({
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-7 py-3 text-[12px] font-semibold tracking-[0.08em] uppercase text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)] hover:bg-[#B37781] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#C88F98] px-6 sm:px-7 py-3 text-[12px] font-semibold tracking-[0.08em] uppercase text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)] hover:bg-[#B37781] transition-colors whitespace-normal sm:whitespace-nowrap text-center shrink-0 cursor-pointer disabled:opacity-60"
           >
             {isLoading ? (
               <>

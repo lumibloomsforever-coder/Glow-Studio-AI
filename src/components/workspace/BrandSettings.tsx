@@ -70,13 +70,13 @@ export const BrandSettings: React.FC<BrandSettingsProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="vintage-scallop-card max-w-[860px] rounded-[26px] bg-[#DEC6CE]/55 p-6 sm:p-8 space-y-6"
+      className="vintage-scallop-card w-full max-w-[860px] rounded-[26px] bg-[#DEC6CE]/55 p-4 sm:p-8 space-y-6"
     >
       <div className="border-b border-[#B2969B]/55 pb-4">
         <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
           Workspace Defaults · Multi-Branch &amp; Stylist Roster
         </p>
-        <h2 className="mt-1 font-script text-[34px] leading-none text-[#3D2C30]">
+        <h2 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
           Brand &amp; Branch Settings
         </h2>
       </div>
@@ -203,13 +203,13 @@ export const BrandSettings: React.FC<BrandSettingsProps> = ({
             </span>
           ))}
         </div>
-        <div className="flex gap-2 max-w-[420px]">
+        <div className="flex flex-wrap sm:flex-nowrap gap-2 max-w-[420px]">
           <input
             type="text"
             value={newBranch}
             onChange={(e) => setNewBranch(e.target.value)}
             placeholder="Add branch name (e.g. South Delhi Studio)"
-            className="flex-1 rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2 text-[13px] text-[#3D2C30] focus:border-[#C88F98] focus:outline-none"
+            className="min-w-0 flex-1 rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2 text-[13px] text-[#3D2C30] focus:border-[#C88F98] focus:outline-none"
           />
           <button
             type="button"
@@ -252,13 +252,13 @@ export const BrandSettings: React.FC<BrandSettingsProps> = ({
             </span>
           ))}
         </div>
-        <div className="flex gap-2 max-w-[420px]">
+        <div className="flex flex-wrap sm:flex-nowrap gap-2 max-w-[420px]">
           <input
             type="text"
             value={newStylist}
             onChange={(e) => setNewStylist(e.target.value)}
             placeholder="Add stylist name"
-            className="flex-1 rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2 text-[13px] text-[#3D2C30] focus:border-[#C88F98] focus:outline-none"
+            className="min-w-0 flex-1 rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2 text-[13px] text-[#3D2C30] focus:border-[#C88F98] focus:outline-none"
           />
           <button
             type="button"

@@ -89,13 +89,13 @@ export const MyPublicLookbook: React.FC<MyPublicLookbookProps> = ({
   return (
     <div className="space-y-6">
       {/* Share Bar */}
-      <div className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/55 p-6 sm:p-7">
+      <div className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/55 p-4 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267] break-words">
               Live Supabase Portfolio · {brandProfile.salonName}
             </p>
-            <h2 className="mt-1 font-script text-[34px] leading-none text-[#3D2C30]">
+            <h2 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
               My Public Lookbook
             </h2>
             <p className="mt-2 max-w-[52ch] text-[13px] leading-[1.6] text-[#634B50]">
@@ -104,20 +104,20 @@ export const MyPublicLookbook: React.FC<MyPublicLookbookProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={handleCopyBioLink}
-              className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-5 py-2.5 text-[12px] font-semibold tracking-[0.06em] uppercase text-white shadow-[0_8px_20px_rgba(200,143,152,0.35)] hover:bg-[#B37781] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-4 sm:px-5 py-2.5 text-[11px] sm:text-[12px] font-semibold tracking-[0.06em] uppercase text-white shadow-[0_8px_20px_rgba(200,143,152,0.35)] hover:bg-[#B37781] transition-colors cursor-pointer"
             >
               {copiedBio ? (
                 <>
-                  <Check className="h-4 w-4" />
+                  <Check className="h-4 w-4 shrink-0" />
                   Bio Link Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-4 w-4" />
+                  <Copy className="h-4 w-4 shrink-0" />
                   Copy Bio Link
                 </>
               )}
@@ -127,18 +127,18 @@ export const MyPublicLookbook: React.FC<MyPublicLookbookProps> = ({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#3D2C30] bg-[#3D2C30] px-5 py-2.5 text-[12px] font-semibold tracking-[0.06em] uppercase text-[#F6EFEA] hover:bg-[#C88F98] hover:border-[#C88F98] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-full border border-[#3D2C30] bg-[#3D2C30] px-4 sm:px-5 py-2.5 text-[11px] sm:text-[12px] font-semibold tracking-[0.06em] uppercase text-[#F6EFEA] hover:bg-[#C88F98] hover:border-[#C88F98] transition-colors"
             >
-              <MessageCircle className="h-4 w-4" />
+              <MessageCircle className="h-4 w-4 shrink-0" />
               Book on WhatsApp
             </a>
 
             <button
               type="button"
               onClick={onOpenPublicLookbook}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-[#3D2C30] hover:border-[#C88F98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#B2969B] bg-[#F6EFEA] px-4 py-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-[#3D2C30] hover:border-[#C88F98] cursor-pointer"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               Preview Public Grid
             </button>
           </div>

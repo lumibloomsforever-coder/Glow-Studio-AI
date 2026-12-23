@@ -77,13 +77,13 @@ export const StylistLeaderboard: React.FC<StylistLeaderboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Stylist of the Month Banner */}
-      <div className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/60 p-6 sm:p-8">
+      <div className="vintage-scallop-card rounded-[26px] bg-[#DEC6CE]/60 p-4 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267] break-words">
               Stylist Attribution · {selectedBranch}
             </p>
-            <h2 className="mt-1 font-script text-[36px] leading-none text-[#3D2C30]">
+            <h2 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
               Stylist Leaderboard
             </h2>
             <p className="mt-2 text-[13px] text-[#634B50]">
@@ -111,8 +111,8 @@ export const StylistLeaderboard: React.FC<StylistLeaderboardProps> = ({
       </div>
 
       {/* Visual Bar Chart */}
-      <div className="rounded-[24px] border border-[#B2969B] bg-[#F6EFEA] p-6">
-        <h3 className="font-script text-[28px] leading-none text-[#3D2C30]">
+      <div className="rounded-[24px] border border-[#B2969B] bg-[#F6EFEA] p-4 sm:p-6">
+        <h3 className="font-script text-2xl sm:text-[28px] leading-tight break-words text-[#3D2C30]">
           Transformations Output Ranking
         </h3>
         <div className="mt-5 space-y-4">
@@ -123,7 +123,7 @@ export const StylistLeaderboard: React.FC<StylistLeaderboardProps> = ({
             );
             return (
               <div key={row.name} className="space-y-1.5">
-                <div className="flex items-center justify-between text-[13px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <span className="flex items-center gap-2 font-semibold text-[#3D2C30]">
                     <span className="text-[#7D6267] tabular-nums">#{idx + 1}</span>
                     {row.name}

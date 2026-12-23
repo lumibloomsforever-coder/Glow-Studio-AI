@@ -38,6 +38,7 @@ import {
   isSupabaseConfigured,
   saveTransformationToSupabase,
 } from '../lib/supabase';
+import { buildFallbackTransformAnalysis } from '../utils/aiFallbacks';
 
 const BRAND_TONES: BrandTone[] = [
   'Luxury & Editorial',
@@ -396,9 +397,9 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
       });
 
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !payload?.analysis) {
         throw new Error(
-          payload?.error || 'Unable to generate transformation kit. Please try again.'
+          payload?.error || 'Using studio fallback'
         );
       }
 
@@ -408,12 +409,22 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
       requestAnimationFrame(() => {
         outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Network error while generating transformation kit.'
+    } catch {
+      setAnalysis(
+        buildFallbackTransformAnalysis({
+          salonName: resolvedSalon,
+          instagramHandle: resolvedHandle,
+          promoSticker: resolvedPromo,
+          city: resolvedCity,
+          brandTone,
+          serviceCategory,
+        })
       );
+      onKitGenerated?.();
+      setActiveTab('dashboard');
+      requestAnimationFrame(() => {
+        outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
     } finally {
       setIsGenerating(false);
     }
@@ -967,13 +978,13 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
           }`}
         >
           {workspaceMode === 'consult' ? (
-            <div className="p-6 sm:p-8">
+            <div className="p-4 sm:p-8">
               <div className="mb-7 flex flex-col gap-2 border-b border-[#B2969B]/55 pb-5 sm:flex-row sm:items-end sm:justify-between">
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
                     In-Chair Consultation Mode · Zero Image-Gen Costs
                   </p>
-                  <h3 className="mt-1 font-script text-[34px] leading-none text-[#3D2C30]">
+                  <h3 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
                     Virtual Consultation Previewer
                   </h3>
                 </div>
@@ -1011,7 +1022,7 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
                 })}
               </div>
 
-              <div className="p-6 sm:p-8">
+              <div className="p-4 sm:p-8">
                 {activeTab === 'create' && (
               <div className="space-y-8">
                 {/* Salon Profile Bar */}
