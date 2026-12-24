@@ -23,6 +23,10 @@ import {
 import { GreetingBanner } from './components/GreetingBanner';
 import { SavedProjectsVaultDrawer } from './components/SavedProjectsVaultDrawer';
 import {
+  SpotlightWalkthroughTour,
+  LUMIGLOW_TOUR_KEY,
+} from './components/SpotlightWalkthroughTour';
+import {
   TopLeftWorkspaceDock,
   type LastWorkRecord,
 } from './components/TopLeftWorkspaceDock';
@@ -217,6 +221,7 @@ export default function App() {
     }
   });
   const [metrics, setMetrics] = useState<WorkspaceMetrics>(() => loadMetrics());
+  const [tourOpen, setTourOpen] = useState(false);
 
   const [savedEntries, setSavedEntries] = useState<LookbookEntry[]>([]);
   const [leads, setLeads] = useState<SalonLead[]>(() => loadLocalLeads());
@@ -229,6 +234,19 @@ export default function App() {
     ctaLabel: string;
     onCta: () => void;
   } | null>(null);
+
+  // Auto-launch the 5-step Spotlight Walkthrough Tour once on first workspace entry
+  useEffect(() => {
+    if (isAuthLoading || appMode !== 'workspace' || transitionConfig) return;
+    try {
+      if (localStorage.getItem(LUMIGLOW_TOUR_KEY) !== 'true') {
+        const timer = window.setTimeout(() => setTourOpen(true), 420);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // Ignore localStorage restrictions
+    }
+  }, [isAuthLoading, appMode, transitionConfig]);
 
   // Restore existing Supabase session or persistent guest session on every page load
   useEffect(() => {
@@ -660,6 +678,7 @@ export default function App() {
           onOpenVault={() => setVaultOpen(true)}
           onSwitchToMarketing={() => openMarketingPage('home')}
           onSignOut={handleSignOut}
+          onStartTour={() => setTourOpen(true)}
         >
           {workspaceView === 'overview' && (
             <DashboardHome
@@ -803,6 +822,11 @@ export default function App() {
           brandProfile={brandProfile}
           userFirstName={authUser.firstName}
           onNavigate={handleCopilotNavigate}
+        />
+
+        <SpotlightWalkthroughTour
+          open={tourOpen}
+          onClose={() => setTourOpen(false)}
         />
       </>
     );

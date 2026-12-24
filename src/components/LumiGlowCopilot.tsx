@@ -406,6 +406,7 @@ export const LumiGlowCopilot: React.FC<LumiGlowCopilotProps> = ({
 
         <button
           type="button"
+          data-tour="copilot-orb"
           aria-label={open ? 'Close LumiGlow AI Copilot' : 'Open LumiGlow AI Copilot'}
           onClick={() => setOpen((prev) => !prev)}
           className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D69CA5] via-[#C88F98] to-[#A66E78] text-white shadow-[0_14px_34px_rgba(61,44,48,0.28)] ring-2 ring-[#E3D2C4] ring-offset-2 ring-offset-[#F6EFEA] transition-transform duration-200 hover:scale-105 cursor-pointer"

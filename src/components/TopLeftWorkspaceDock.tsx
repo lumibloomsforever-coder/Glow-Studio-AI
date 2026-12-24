@@ -187,6 +187,7 @@ export const TopLeftWorkspaceDock: React.FC<TopLeftWorkspaceDockProps> = ({
 
       {/* Desktop Compact Top-Left Navigation & Workspace Dock */}
       <aside
+        data-tour="salon-hq-desktop"
         aria-label="Continue your work and quick navigation"
         className="hidden lg:flex lg:w-[244px] lg:shrink-0 lg:flex-col lg:sticky lg:top-[65px] lg:h-[calc(100vh-65px)] border-r border-[#B2969B]/55 bg-[#E3D2C4]/35 px-3.5 py-4 overflow-y-auto space-y-4"
       >
@@ -258,6 +259,13 @@ export const TopLeftWorkspaceDock: React.FC<TopLeftWorkspaceDockProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  data-tour={
+                    item.view === 'studio'
+                      ? 'tab-studio-quick'
+                      : item.view === 'virtual-chair'
+                      ? 'tab-glowup-quick'
+                      : undefined
+                  }
                   onClick={() => handleQuickClick(item)}
                   className={`flex w-full items-center gap-2.5 rounded-full px-3.5 py-2.5 text-left text-[12.5px] font-semibold transition-all cursor-pointer ${
                     isActive

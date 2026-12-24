@@ -19,6 +19,7 @@ import {
   FolderHeart,
   Grid2X2,
   BookOpen,
+  HelpCircle,
 } from 'lucide-react';
 import { UserProfileAvatar } from './UserProfileAvatar';
 import { GreetingBanner } from './GreetingBanner';
@@ -47,6 +48,7 @@ interface OperatingSystemLayoutProps {
   onOpenVault: () => void;
   onSwitchToMarketing: () => void;
   onSignOut: () => void;
+  onStartTour: () => void;
   children: React.ReactNode;
 }
 
@@ -205,6 +207,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
   onOpenVault,
   onSwitchToMarketing,
   onSignOut,
+  onStartTour,
   children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -259,6 +262,13 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  data-tour={
+                    item.id === 'studio'
+                      ? 'tab-studio-right'
+                      : item.id === 'virtual-chair'
+                      ? 'tab-glowup-right'
+                      : undefined
+                  }
                   onClick={() => handleSelectTool(item.id)}
                   className={`flex w-full items-center gap-2.5 rounded-full px-3.5 py-2.5 text-left text-[13px] font-semibold transition-all cursor-pointer ${
                     isActive
@@ -398,6 +408,18 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
         </button>
 
         <PWAInstallButton variant="mobile-menu" />
+
+        <button
+          type="button"
+          onClick={() => {
+            setDrawerOpen(false);
+            onStartTour();
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-[#B2969B]/80 bg-[#F6EFEA] px-4 py-2.5 text-[12px] font-semibold text-[#3D2C30] hover:border-[#C88F98] cursor-pointer"
+        >
+          <HelpCircle className="h-4 w-4 text-[#C88F98]" />
+          Quick Tour
+        </button>
       </div>
 
       {/* Group 1: Daily Chair & Posts (4 Tools) */}
@@ -555,7 +577,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
       {/* SIMPLIFIED MOBILE TOP BAR (< 768px) */}
       <header className="sticky top-0 z-40 border-b border-[#DEC6CE] bg-[#F6EFEA]/96 backdrop-blur-md md:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0" data-tour="salon-hq-mobile">
             <UserProfileAvatar
               user={user}
               onOpenSettings={() => handleSelectTool('settings')}
@@ -572,15 +594,25 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            aria-label="Open all studio tools menu"
-            onClick={() => setDrawerOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C88F98] px-4 py-2 text-[12px] font-bold tracking-[0.04em] text-white shadow-[0_6px_16px_rgba(200,143,152,0.4)] hover:bg-[#B37781] active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <span>Tools</span>
-            <Menu className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              aria-label="Replay Quick Tour"
+              onClick={onStartTour}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#B2969B]/80 bg-[#F6EFEA] text-[13px] font-bold text-[#3D2C30] hover:border-[#C88F98] hover:bg-[#DEC6CE]/40 transition-colors cursor-pointer"
+            >
+              ?
+            </button>
+            <button
+              type="button"
+              aria-label="Open all studio tools menu"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C88F98] px-4 py-2 text-[12px] font-bold tracking-[0.04em] text-white shadow-[0_6px_16px_rgba(200,143,152,0.4)] hover:bg-[#B37781] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <span>Tools</span>
+              <Menu className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -625,6 +657,15 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
                 ))}
               </select>
             </div>
+
+            <button
+              type="button"
+              onClick={onStartTour}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#B2969B]/80 bg-[#F6EFEA] px-3.5 py-1.5 text-[11.5px] font-semibold text-[#3D2C30] hover:border-[#C88F98] hover:bg-[#DEC6CE]/40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#C88F98]" />
+              <span>Quick Tour</span>
+            </button>
 
             <PWAInstallButton variant="header" />
 
@@ -750,6 +791,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
 
         {/* RIGHT SIDEBAR (Desktop) */}
         <aside
+          data-tour="right-sidebar"
           aria-label="Salon studio tools"
           className="hidden xl:flex xl:w-[260px] xl:shrink-0 xl:flex-col xl:sticky xl:top-[57px] xl:h-[calc(100vh-57px)] border-l border-[#B2969B]/55 bg-[#DEC6CE]/40 overflow-y-auto"
         >
@@ -817,6 +859,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
 
         <button
           type="button"
+          data-tour="tab-studio-mobile"
           onClick={() => handleSelectTool('studio')}
           className={`flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
             activeView === 'studio' ? 'text-[#C88F98]' : 'text-[#634B50]'
@@ -834,6 +877,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
 
         <button
           type="button"
+          data-tour="tab-glowup-mobile"
           onClick={() => handleSelectTool('virtual-chair')}
           className={`flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
             activeView === 'virtual-chair' ? 'text-[#C88F98]' : 'text-[#634B50]'
@@ -851,6 +895,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
 
         <button
           type="button"
+          data-tour="more-tools-mobile"
           onClick={() => setDrawerOpen(true)}
           className={`flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
             isDrawerTriggerHighlighted ? 'text-[#C88F98]' : 'text-[#634B50]'
