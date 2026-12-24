@@ -30,10 +30,10 @@ const USPS = [
     number: '02',
     title: 'In-Chair Consultation Closer',
     description:
-      'Preview hair colors and bridal lip shades live on the client’s selfie right at the chair to close high-ticket upgrades with confidence.',
+      'Upload one client portrait to deliver a complete skincare, hair, makeup & nail blueprint with custom INR quote to close high-ticket upgrades.',
     image: ASSETS.bridalAfter,
     alt: 'Soft glam bridal makeup consultation result',
-    actionLabel: 'Try Virtual Chair Previewer',
+    actionLabel: 'Try 360° AI Glow-Up',
     view: 'virtual-chair' as WorkspaceView,
   },
   {
@@ -121,7 +121,7 @@ const ROLES: Record<
           'Get ready-to-paste Instagram captions, 15 localized hashtags, and 3-scene Reel filming hooks automatically.',
       },
     ],
-    ctaLabel: 'Try Virtual Chair Previewer',
+    ctaLabel: 'Try 360° AI Glow-Up',
     targetView: 'virtual-chair',
   },
   'front-desk': {

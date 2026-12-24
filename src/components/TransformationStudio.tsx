@@ -33,7 +33,7 @@ import {
   downloadBrandedComparisonPng,
 } from '../utils/image';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
-import { VirtualConsultationPreviewer } from './VirtualConsultationPreviewer';
+import { GlowUpStrategyStudio } from './GlowUpStrategyStudio';
 import {
   isSupabaseConfigured,
   saveTransformationToSupabase,
@@ -978,24 +978,11 @@ export const TransformationStudio: React.FC<TransformationStudioProps> = ({
           }`}
         >
           {workspaceMode === 'consult' ? (
-            <div className="p-4 sm:p-8">
-              <div className="mb-7 flex flex-col gap-2 border-b border-[#B2969B]/55 pb-5 sm:flex-row sm:items-end sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
-                    In-Chair Consultation Mode · Zero Image-Gen Costs
-                  </p>
-                  <h3 className="mt-1 font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
-                    Virtual Consultation Previewer
-                  </h3>
-                </div>
-                <p className="max-w-[40ch] text-[13px] text-[#634B50]">
-                  Preview hair glosses &amp; bridal lip tints live on mobile or iPad
-                  with instant Canvas blending and Gemini undertone pairing.
-                </p>
-              </div>
-              <VirtualConsultationPreviewer
+            <div className="p-3 sm:p-6">
+              <GlowUpStrategyStudio
                 salonName={resolvedSalon}
                 city={resolvedCity}
+                whatsappNumber={brandProfile?.whatsappNumber}
               />
             </div>
           ) : (

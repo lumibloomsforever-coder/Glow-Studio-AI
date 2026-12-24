@@ -49,7 +49,7 @@ const QUICK_NAV_ITEMS: Array<{
   },
   {
     id: 'virtual-chair',
-    label: 'Virtual Chair Preview',
+    label: '360° AI Glow-Up',
     icon: Palette,
     view: 'virtual-chair',
   },

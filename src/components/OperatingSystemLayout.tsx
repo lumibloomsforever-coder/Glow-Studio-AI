@@ -64,8 +64,8 @@ const DAILY_GROUP: Array<{
   },
   {
     id: 'virtual-chair',
-    label: 'Live Shade Preview',
-    description: 'Preview hair gloss & bridal lip shades on selfies.',
+    label: '360° AI Glow-Up',
+    description: 'Full skin, hair, makeup & nail blueprint from one selfie.',
     icon: Palette,
   },
   {
@@ -142,9 +142,9 @@ const VIEW_META: Record<WorkspaceView, { title: string; subtitle: string }> = {
       'Turn two phone photos into a branded Instagram post, Reel script, and lookbook card in 10 seconds.',
   },
   'virtual-chair': {
-    title: 'Live Shade Preview',
+    title: '360° AI Glow-Up Strategy',
     subtitle:
-      'Let clients try hair glosses and bridal lip shades on their selfie right at the chair—zero extra API cost.',
+      'Analyze any client portrait to deliver a complete skincare, hair, makeup, and nail makeover blueprint with custom INR package quote.',
   },
   'empty-chair': {
     title: 'Fill Slow Days',
@@ -846,7 +846,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
           >
             <Palette className="h-[18px] w-[18px]" />
           </span>
-          <span className="leading-none">Chair Preview</span>
+          <span className="leading-none">360° Glow-Up</span>
         </button>
 
         <button

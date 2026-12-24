@@ -38,8 +38,8 @@ const STRATEGIC_CARDS: Array<{
     target: 'studio',
   },
   {
-    title: 'Virtual Chair Previewer',
-    subtitle: 'Live hair gloss & bridal lip split-slider',
+    title: '360° AI Glow-Up Strategy',
+    subtitle: 'Full skin, hair, makeup & nail blueprint',
     icon: Palette,
     target: 'virtual-chair',
   },

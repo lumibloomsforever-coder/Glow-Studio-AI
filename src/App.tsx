@@ -69,7 +69,7 @@ const GUEST_SESSION_KEY = 'lumiglow_guest_session';
 const WORKSPACE_VIEW_LABELS: Record<WorkspaceView, string> = {
   overview: 'Executive Home',
   studio: 'Before & After Studio',
-  'virtual-chair': 'Virtual Chair Preview',
+  'virtual-chair': '360° AI Glow-Up',
   'empty-chair': 'Empty-Chair Promos',
   'google-review': 'Google Review Replies',
   'lead-quiz': 'Bridal Lead Quiz',

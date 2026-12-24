@@ -266,3 +266,57 @@ export interface MenuOptimizerPlan {
   luxuryDescriptions: LuxuryServiceDescription[];
 }
 
+export type GlowUpOccasion =
+  | 'Bridal Makeover'
+  | 'Festive / Party Glam'
+  | 'Everyday Chic Refresh'
+  | 'Pre-Wedding Skin & Hair Prep';
+
+export interface GlowUpSwatch {
+  name: string;
+  hex: string;
+  note?: string;
+}
+
+export interface GlowUpStrategy {
+  headlineTitle: string;
+  occasion: GlowUpOccasion;
+  matchConfidence: number;
+  profile: {
+    faceShape: string;
+    skinUndertone: string;
+    hairTexture: string;
+    bestFeatures: string[];
+    summary: string;
+  };
+  skincarePrep: {
+    salonTreatment: string;
+    prepTimeline: string;
+    steps: string[];
+  };
+  hairBlueprint: {
+    hairstyles: { name: string; whyItFlatters: string }[];
+    colorSwatches: GlowUpSwatch[];
+    toningNotes: string;
+  };
+  makeupPalette: {
+    eyeMakeupStyle: string;
+    baseFinish: string;
+    blushPlacement: string;
+    swatches: GlowUpSwatch[];
+  };
+  nailsAndFinishing: {
+    nailShape: string;
+    gelSwatches: GlowUpSwatch[];
+    browAndLashTips: string;
+  };
+  upsellPackage: {
+    packageName: string;
+    includedServices: string[];
+    suggestedPriceInr: string;
+    estimatedDuration: string;
+    pitchLine: string;
+  };
+}
+
+

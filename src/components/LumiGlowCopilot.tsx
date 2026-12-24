@@ -93,7 +93,7 @@ function buildLocalFallback(
     reply: `I'm here to help ${salonName} grow in ${cityShort}! Ask me for a WhatsApp promo, Reel hook, slow-day campaign, or jump straight into any studio tool below.`,
     actions: [
       { label: 'Open Before & After Studio', target: 'studio' },
-      { label: 'Open Virtual Chair Preview', target: 'virtual-chair' },
+      { label: 'Open 360° AI Glow-Up Studio', target: 'virtual-chair' },
     ],
   };
 }

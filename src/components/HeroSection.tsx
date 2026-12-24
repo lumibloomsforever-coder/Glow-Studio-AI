@@ -50,7 +50,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 onClick={onTryChairPreview}
                 className="inline-flex items-center justify-center rounded-full border border-[#3D2C30]/75 bg-[#E3D2C4]/45 px-7 py-3.5 text-[13px] font-semibold tracking-[0.06em] uppercase text-[#3D2C30] transition-all duration-150 hover:border-[#C88F98] hover:bg-[#DEC6CE]/55 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C88F98] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6EFEA]"
               >
-                Try Live Chair Preview
+                Try 360° AI Glow-Up
               </button>
             </div>
 

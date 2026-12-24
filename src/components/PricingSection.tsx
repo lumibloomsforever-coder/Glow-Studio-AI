@@ -44,7 +44,7 @@ const TIERS: PricingTier[] = [
     cta: 'Launch Salon Pro',
     features: [
       'Unlimited Before & After Kits',
-      'Virtual Chair Previewer (Hair & Lip)',
+      '360° AI Glow-Up Strategy Studio',
       'WhatsApp Empty-Chair Campaigns',
       'Google Review Responder & GBP posts',
       '15-second Reel scripts & audio hooks',

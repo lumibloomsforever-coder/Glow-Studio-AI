@@ -740,6 +740,377 @@ Return strictly matching JSON with:
     }
   });
 
+  // 360° AI Glow-Up Strategy Consultation Studio (Gemini Vision)
+  app.post("/api/glow-up-strategy", async (req: Request, res: Response) => {
+    try {
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(500).json({
+          error: "Gemini API key is not configured on the server.",
+        });
+        return;
+      }
+
+      const { clientImage, occasion, preferences, salonName, city } = req.body ?? {};
+      const parsedImage = parseDataUrl(clientImage);
+      if (!parsedImage) {
+        res.status(400).json({
+          error: "Please upload a clear client face selfie (JPEG, PNG, or WebP).",
+        });
+        return;
+      }
+
+      const allowedOccasions = [
+        "Bridal Makeover",
+        "Festive / Party Glam",
+        "Everyday Chic Refresh",
+        "Pre-Wedding Skin & Hair Prep",
+      ];
+      const cleanOccasion = allowedOccasions.includes(occasion)
+        ? String(occasion)
+        : "Bridal Makeover";
+      const cleanPrefs =
+        typeof preferences === "string" ? preferences.trim().slice(0, 260) : "";
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "LumiGlow Studio";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+
+      const systemInstruction = `You are an elite celebrity beauty director, master colorist, bridal makeup artist, dermatologist aesthetician, and salon consultation strategist at "${cleanSalon}" in ${cleanCity}.
+Carefully analyze the uploaded client selfie: visible face shape, jawline, cheekbones, skin undertone, visible skin texture, natural hair texture/density, eye shape, and lip fullness.
+Design a cohesive, high-converting "360° AI Glow-Up Strategy" specifically tailored to the occasion "${cleanOccasion}"${cleanPrefs ? ` and the client's preferences: "${cleanPrefs}"` : ""}.
+Every color swatch MUST include a realistic, flattering 6-digit CSS hex code (e.g., "#C68B59", "#3B231A", "#9B1B30").
+Pricing MUST be realistic INR ₹ luxury salon package value for ${cleanCity} (e.g., "₹28,500" for Bridal, "₹14,900" for Festive, "₹8,900" for Everyday Chic, "₹22,500" for Pre-Wedding Prep).`;
+
+      const userPrompt = `Generate a personalized 360° AI Glow-Up Strategy for this client photo.
+
+Occasion: ${cleanOccasion}
+Client Preferences: ${cleanPrefs || "None specified — recommend your signature luxury flattering curation"}
+Salon: ${cleanSalon} (${cleanCity})
+
+Return strictly valid JSON with this exact structure:
+{
+  "headlineTitle": "Catchy 4-6 word luxury makeover title",
+  "matchConfidence": 95,
+  "profile": {
+    "faceShape": "e.g., Oval / Soft Heart",
+    "skinUndertone": "e.g., Warm Golden-Neutral",
+    "hairTexture": "concise visible hair texture/density note",
+    "bestFeatures": ["feature 1", "feature 2", "feature 3"],
+    "summary": "1-2 flattering sentences explaining why this palette elevates her real features"
+  },
+  "skincarePrep": {
+    "salonTreatment": "exact luxury in-salon facial name",
+    "prepTimeline": "concise timeline before occasion",
+    "steps": ["Step 1...", "Step 2...", "Step 3..."]
+  },
+  "hairBlueprint": {
+    "hairstyles": [
+      { "name": "Hairstyle/Cut 1", "whyItFlatters": "1 short sentence" },
+      { "name": "Hairstyle/Cut 2", "whyItFlatters": "1 short sentence" }
+    ],
+    "colorSwatches": [
+      { "name": "Shade 1", "hex": "#C68B59", "note": "short placement tip" },
+      { "name": "Shade 2", "hex": "#3B231A", "note": "short placement tip" },
+      { "name": "Shade 3", "hex": "#9F5A3B", "note": "short placement tip" }
+    ],
+    "toningNotes": "1-2 practical chair toning/formulation sentences"
+  },
+  "makeupPalette": {
+    "eyeMakeupStyle": "e.g., Soft Bronze Halo Eye",
+    "baseFinish": "e.g., Luminous Dewy Silk",
+    "blushPlacement": "concise sculpted placement tip",
+    "swatches": [
+      { "name": "Lip/Cheek 1", "hex": "#9B1B30", "note": "usage" },
+      { "name": "Lip/Cheek 2", "hex": "#A87260", "note": "usage" },
+      { "name": "Lip/Cheek 3", "hex": "#C88F98", "note": "usage" }
+    ]
+  },
+  "nailsAndFinishing": {
+    "nailShape": "e.g., Soft Almond",
+    "gelSwatches": [
+      { "name": "Nail Shade 1", "hex": "#E3B7C0", "note": "finish note" },
+      { "name": "Nail Shade 2", "hex": "#6D1B2B", "note": "finish note" }
+    ],
+    "browAndLashTips": "1-2 crisp finishing sentences"
+  },
+  "upsellPackage": {
+    "packageName": "Luxury combined makeover package name",
+    "includedServices": ["service 1", "service 2", "service 3", "service 4"],
+    "suggestedPriceInr": "₹XX,XXX",
+    "estimatedDuration": "e.g., 1 Visit · ~3.5 hrs",
+    "pitchLine": "1 persuasive luxury closing sentence for the chair"
+  }
+}`;
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: GEMINI_MODEL,
+          system_instruction: systemInstruction,
+          input: [
+            {
+              type: "image",
+              mime_type: parsedImage.mime_type,
+              data: parsedImage.data,
+            },
+            {
+              type: "text",
+              text: userPrompt,
+            },
+          ],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                headlineTitle: { type: "string" },
+                matchConfidence: { type: "integer" },
+                profile: {
+                  type: "object",
+                  properties: {
+                    faceShape: { type: "string" },
+                    skinUndertone: { type: "string" },
+                    hairTexture: { type: "string" },
+                    bestFeatures: { type: "array", items: { type: "string" } },
+                    summary: { type: "string" },
+                  },
+                  required: ["faceShape", "skinUndertone", "hairTexture", "bestFeatures", "summary"],
+                },
+                skincarePrep: {
+                  type: "object",
+                  properties: {
+                    salonTreatment: { type: "string" },
+                    prepTimeline: { type: "string" },
+                    steps: { type: "array", items: { type: "string" } },
+                  },
+                  required: ["salonTreatment", "prepTimeline", "steps"],
+                },
+                hairBlueprint: {
+                  type: "object",
+                  properties: {
+                    hairstyles: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          name: { type: "string" },
+                          whyItFlatters: { type: "string" },
+                        },
+                        required: ["name", "whyItFlatters"],
+                      },
+                    },
+                    colorSwatches: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          name: { type: "string" },
+                          hex: { type: "string" },
+                          note: { type: "string" },
+                        },
+                        required: ["name", "hex"],
+                      },
+                    },
+                    toningNotes: { type: "string" },
+                  },
+                  required: ["hairstyles", "colorSwatches", "toningNotes"],
+                },
+                makeupPalette: {
+                  type: "object",
+                  properties: {
+                    eyeMakeupStyle: { type: "string" },
+                    baseFinish: { type: "string" },
+                    blushPlacement: { type: "string" },
+                    swatches: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          name: { type: "string" },
+                          hex: { type: "string" },
+                          note: { type: "string" },
+                        },
+                        required: ["name", "hex"],
+                      },
+                    },
+                  },
+                  required: ["eyeMakeupStyle", "baseFinish", "blushPlacement", "swatches"],
+                },
+                nailsAndFinishing: {
+                  type: "object",
+                  properties: {
+                    nailShape: { type: "string" },
+                    gelSwatches: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          name: { type: "string" },
+                          hex: { type: "string" },
+                          note: { type: "string" },
+                        },
+                        required: ["name", "hex"],
+                      },
+                    },
+                    browAndLashTips: { type: "string" },
+                  },
+                  required: ["nailShape", "gelSwatches", "browAndLashTips"],
+                },
+                upsellPackage: {
+                  type: "object",
+                  properties: {
+                    packageName: { type: "string" },
+                    includedServices: { type: "array", items: { type: "string" } },
+                    suggestedPriceInr: { type: "string" },
+                    estimatedDuration: { type: "string" },
+                    pitchLine: { type: "string" },
+                  },
+                  required: [
+                    "packageName",
+                    "includedServices",
+                    "suggestedPriceInr",
+                    "estimatedDuration",
+                    "pitchLine",
+                  ],
+                },
+              },
+              required: [
+                "headlineTitle",
+                "matchConfidence",
+                "profile",
+                "skincarePrep",
+                "hairBlueprint",
+                "makeupPalette",
+                "nailsAndFinishing",
+                "upsellPackage",
+              ],
+            },
+          },
+        })
+      );
+
+      const rawText = extractInteractionText(interaction);
+      if (!rawText) {
+        res.status(502).json({
+          error: "The AI Glow-Up Strategy returned empty. Please try again.",
+        });
+        return;
+      }
+
+      const parsed = safeParseGeminiJson<Record<string, any>>(rawText);
+      const safeHex = (val: unknown, fallback: string) =>
+        typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim())
+          ? val.trim().toUpperCase()
+          : fallback;
+
+      const cleanSwatches = (arr: unknown, fallbackHexes: string[]) =>
+        Array.isArray(arr)
+          ? arr.slice(0, 3).map((s: any, idx: number) => ({
+              name: String(s?.name || `Shade ${idx + 1}`),
+              hex: safeHex(s?.hex, fallbackHexes[idx % fallbackHexes.length]),
+              note: s?.note ? String(s.note) : undefined,
+            }))
+          : [];
+
+      const rawConf = Number(parsed.matchConfidence);
+      const matchConfidence = Number.isFinite(rawConf)
+        ? Math.max(82, Math.min(99, Math.round(rawConf)))
+        : 95;
+
+      res.json({
+        strategy: {
+          headlineTitle: String(parsed.headlineTitle || `${cleanOccasion} Glow-Up`),
+          occasion: cleanOccasion,
+          matchConfidence,
+          profile: {
+            faceShape: String(parsed.profile?.faceShape || "Oval / Soft Heart"),
+            skinUndertone: String(parsed.profile?.skinUndertone || "Warm-Neutral"),
+            hairTexture: String(parsed.profile?.hairTexture || "Silky Medium Density"),
+            bestFeatures: Array.isArray(parsed.profile?.bestFeatures)
+              ? parsed.profile.bestFeatures.map(String).slice(0, 4)
+              : ["Defined cheekbones", "Expressive eyes"],
+            summary: String(parsed.profile?.summary || ""),
+          },
+          skincarePrep: {
+            salonTreatment: String(
+              parsed.skincarePrep?.salonTreatment || "Hydra-Glow Facial + Barrier Repair"
+            ),
+            prepTimeline: String(
+              parsed.skincarePrep?.prepTimeline || "7–14 days before occasion"
+            ),
+            steps: Array.isArray(parsed.skincarePrep?.steps)
+              ? parsed.skincarePrep.steps.map(String).slice(0, 3)
+              : [],
+          },
+          hairBlueprint: {
+            hairstyles: Array.isArray(parsed.hairBlueprint?.hairstyles)
+              ? parsed.hairBlueprint.hairstyles.slice(0, 2).map((h: any) => ({
+                  name: String(h?.name || "Soft Layered Waves"),
+                  whyItFlatters: String(h?.whyItFlatters || ""),
+                }))
+              : [],
+            colorSwatches: cleanSwatches(parsed.hairBlueprint?.colorSwatches, [
+              "#C68B59",
+              "#3B231A",
+              "#9F5A3B",
+            ]),
+            toningNotes: String(parsed.hairBlueprint?.toningNotes || ""),
+          },
+          makeupPalette: {
+            eyeMakeupStyle: String(
+              parsed.makeupPalette?.eyeMakeupStyle || "Soft Bronze Halo Eye"
+            ),
+            baseFinish: String(parsed.makeupPalette?.baseFinish || "Luminous Dewy"),
+            blushPlacement: String(parsed.makeupPalette?.blushPlacement || ""),
+            swatches: cleanSwatches(parsed.makeupPalette?.swatches, [
+              "#9B1B30",
+              "#A87260",
+              "#C88F98",
+            ]),
+          },
+          nailsAndFinishing: {
+            nailShape: String(parsed.nailsAndFinishing?.nailShape || "Soft Almond"),
+            gelSwatches: cleanSwatches(parsed.nailsAndFinishing?.gelSwatches, [
+              "#E3B7C0",
+              "#6D1B2B",
+            ]).slice(0, 2),
+            browAndLashTips: String(parsed.nailsAndFinishing?.browAndLashTips || ""),
+          },
+          upsellPackage: {
+            packageName: String(
+              parsed.upsellPackage?.packageName || `Signature ${cleanOccasion} Package`
+            ),
+            includedServices: Array.isArray(parsed.upsellPackage?.includedServices)
+              ? parsed.upsellPackage.includedServices.map(String).slice(0, 6)
+              : [],
+            suggestedPriceInr: String(parsed.upsellPackage?.suggestedPriceInr || "₹18,500"),
+            estimatedDuration: String(
+              parsed.upsellPackage?.estimatedDuration || "1–2 Visits · ~4 hrs"
+            ),
+            pitchLine: String(parsed.upsellPackage?.pitchLine || ""),
+          },
+        },
+        modelUsed: GEMINI_MODEL,
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number; message?: string };
+      console.error("Error in /api/glow-up-strategy:", err);
+      const status = typeof errorObj?.status === "number" ? errorObj.status : 500;
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        error:
+          status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : errorObj?.message || "Unable to build Glow-Up Strategy right now.",
+      });
+    }
+  });
+
   // 1) Empty-Chair Campaigns Generator
   app.post("/api/empty-chair", async (req: Request, res: Response) => {
     try {
@@ -1708,7 +2079,7 @@ Keep replies concise (2–5 crisp sentences, or a ready-to-paste short WhatsApp 
 Also suggest 1 to 2 helpful navigation buttons using ONLY these exact target values:
 - overview ("Open Executive Home")
 - studio ("Open Before & After Studio")
-- virtual-chair ("Open Virtual Chair Preview")
+- virtual-chair ("Open 360° AI Glow-Up Studio")
 - empty-chair ("Open Empty-Chair Promos")
 - google-review ("Open Google Review Replies")
 - lead-quiz ("Open Bridal Lead Quiz")

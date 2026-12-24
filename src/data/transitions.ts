@@ -42,10 +42,10 @@ const SECTION_TRANSITIONS: Record<
     quote: 'Every transformation is a walking billboard for your artistry.',
   },
   'virtual-chair': {
-    title: 'Opening Virtual Chair Previewer',
+    title: 'Opening 360° AI Glow-Up Studio',
     subtitle:
-      'Letting clients preview dream hair & lip shades live before the service.',
-    quote: 'When they can see the glow, saying yes becomes effortless.',
+      'Building complete skin, hair, makeup & nail makeover blueprints from a single selfie.',
+    quote: 'When clients see their whole glow-up plan, saying yes becomes effortless.',
   },
   'competitor-radar': {
     title: 'Opening Competitor Gap Radar',

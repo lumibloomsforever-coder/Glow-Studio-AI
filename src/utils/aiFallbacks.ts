@@ -5,6 +5,8 @@ import type {
   ConsultFormula,
   ConsultMode,
   EmptyChairCampaign,
+  GlowUpOccasion,
+  GlowUpStrategy,
   GoogleReviewResult,
   HairstyleAnalysis,
   MarginBundle,
@@ -419,4 +421,312 @@ export function buildFallbackHairstyleAnalysis(params: {
       : '45 – 75 mins',
   };
 }
+
+export function buildFallbackGlowUpStrategy(params: {
+  occasion: GlowUpOccasion;
+  preferences: string;
+  salonName: string;
+  city: string;
+}): GlowUpStrategy {
+  const { occasion, preferences, salonName } = params;
+  const prefNote = preferences.trim()
+    ? ` Tailored around your note: “${preferences.trim()}”.`
+    : '';
+
+  if (occasion === 'Bridal Makeover') {
+    return {
+      headlineTitle: 'Royal Soft-Glam Bridal Glow-Up',
+      occasion,
+      matchConfidence: 96,
+      profile: {
+        faceShape: 'Oval / Soft Heart',
+        skinUndertone: 'Warm Golden-Neutral',
+        hairTexture: 'Silky Medium-Thick with Soft Volume',
+        bestFeatures: ['Defined cheekbones', 'Expressive almond eyes', 'Balanced jawline'],
+        summary: `A luminous bridal palette built to harmonize with warm golden lighting and heirloom jewelry.${prefNote}`,
+      },
+      skincarePrep: {
+        salonTreatment: 'Hydra-Glow Bridal Facial + Barrier Repair',
+        prepTimeline: 'Start 14 days prior; final glass-skin veil 48 hours before ceremony',
+        steps: [
+          'Gentle enzyme polish + lactic glow mask to refine visible skin texture without sensitivity.',
+          'Deep hyaluronic infusion & ceramide barrier seal for crease-free bridal foundation.',
+          'Lymphatic ice-globe sculpting + peptide eye patch right before makeup prep.',
+        ],
+      },
+      hairBlueprint: {
+        hairstyles: [
+          {
+            name: 'Voluminous Bridal Waves',
+            whyItFlatters: 'Creates soft frame fullness beside the cheekbones and catches gold highlights effortlessly.',
+          },
+          {
+            name: 'Romantic Low Chignon Updo',
+            whyItFlatters: 'Elevates neckline proportions and spotlights statement earrings and maang tikka.',
+          },
+        ],
+        colorSwatches: [
+          { name: 'Honey Caramel Balayage', hex: '#C68B59', note: 'Face-framing ribbons' },
+          { name: 'Espresso Gloss', hex: '#3B231A', note: 'Mirror-shine root depth' },
+          { name: 'Cinnamon Sheen', hex: '#9F5A3B', note: 'Warm bridal dimension' },
+        ],
+        toningNotes:
+          'Formulate with ammonia-free demi gloss + bond builder; keep roots softly shadowed at level 4 for seamless photos and zero brassiness.',
+      },
+      makeupPalette: {
+        eyeMakeupStyle: 'Soft Bronze Halo Eye with Champagne Inner Corner',
+        baseFinish: 'Luminous Dewy Silk',
+        blushPlacement: 'High-cheek upward sweep blending toward temples for sculpted lift',
+        swatches: [
+          { name: 'Royal Bridal Crimson', hex: '#9B1B30', note: 'Ceremony lip' },
+          { name: 'Spiced Chai Nude', hex: '#A87260', note: 'Soft reception lip' },
+          { name: 'Warm Blush Rose', hex: '#C88F98', note: 'Velvet cheek drape' },
+        ],
+      },
+      nailsAndFinishing: {
+        nailShape: 'Soft Almond',
+        gelSwatches: [
+          { name: 'Rose Quartz Chrome', hex: '#E3B7C0', note: 'Daylight pearlescent glaze' },
+          { name: 'Bridal Maroon', hex: '#6D1B2B', note: 'Matching lehenga jewel' },
+        ],
+        browAndLashTips:
+          'Feather brows softly upward with clear lamination gel and pair wispy corner clusters for lifted eye definition.',
+      },
+      upsellPackage: {
+        packageName: 'Signature Bridal 360° Couture Suite',
+        includedServices: [
+          'Hydra-Glow Facial + Barrier Repair',
+          'Dimensional Gloss & Bond Repair Ritual',
+          'Soft-Glam Bridal Trial + Ceremony Look',
+          'Russian BIAB Rose Quartz Chrome Nails',
+          'Brow Lamination & Wispy Lash Lift',
+        ],
+        suggestedPriceInr: '₹28,500',
+        estimatedDuration: '2 Visits · ~5.5 hrs total',
+        pitchLine: `Designed exclusively by ${salonName} so skin, hair, makeup, and nails photograph seamlessly from daylight portraits to midnight lights.`,
+      },
+    };
+  }
+
+  if (occasion === 'Festive / Party Glam') {
+    return {
+      headlineTitle: 'Candlelit Festive Radiance Edit',
+      occasion,
+      matchConfidence: 95,
+      profile: {
+        faceShape: 'Oval / Soft Heart',
+        skinUndertone: 'Warm Olive-Neutral',
+        hairTexture: 'Medium Density with Natural Movement',
+        bestFeatures: ['High cheekbones', 'Warm eye depth', 'Balanced lip symmetry'],
+        summary: `Rich jewel tones and liquid-glass shine calibrated to glow under festive chandelier light.${prefNote}`,
+      },
+      skincarePrep: {
+        salonTreatment: 'Instant Champagne Radiance Facial + Gua Sha Lift',
+        prepTimeline: 'Book 2–4 days before the event for peak luminosity',
+        steps: [
+          'Micro-exfoliating rosewater peel to clear dullness around cheeks and nose.',
+          'Niacinamide + vitamin C glow serum layered under a chilled sheet mask.',
+          'Sculpting jawline massage for crisp side-profile definition.',
+        ],
+      },
+      hairBlueprint: {
+        hairstyles: [
+          {
+            name: 'Hollywood Vintage Curls',
+            whyItFlatters: 'Draws attention diagonally across the cheekbones for red-carpet symmetry.',
+          },
+          {
+            name: 'Layered Butterfly Blowout',
+            whyItFlatters: 'Adds airy crown lift and glamorous movement for evening dancing.',
+          },
+        ],
+        colorSwatches: [
+          { name: 'Cherry Cola Gloss', hex: '#5D1E28', note: 'Subtle jewel sheen' },
+          { name: 'Chocolate Truffle', hex: '#4E2E22', note: 'Rich satin base' },
+          { name: 'Copper Auburn Ribbons', hex: '#A84A28', note: 'Lit-from-within warmth' },
+        ],
+        toningNotes:
+          'Layer a reflective sheer copper-chocolate glaze with cool-water final seal for maximum flash reflection.',
+      },
+      makeupPalette: {
+        eyeMakeupStyle: 'Smoky Cocoa Wing with Liquid Gold Shimmer Center',
+        baseFinish: 'Satin-Glow Velvet',
+        blushPlacement: 'Mid-cheek apple flush softly diffused into warm bronzer',
+        swatches: [
+          { name: 'Berry Velvet', hex: '#7A2848', note: 'Evening statement lip' },
+          { name: 'Terracotta Nude', hex: '#B86B58', note: 'Effortless warm lip' },
+          { name: 'Champagne Rose', hex: '#D49EA6', note: 'Dewy cheekbone blush' },
+        ],
+      },
+      nailsAndFinishing: {
+        nailShape: 'Tapered Squoval',
+        gelSwatches: [
+          { name: 'Champagne Shimmer', hex: '#DFC49C', note: 'Festive metallic sheen' },
+          { name: 'Emerald Velvet', hex: '#1D5444', note: 'Deep cat-eye contrast' },
+        ],
+        browAndLashTips:
+          'Define outer brows with a soft taupe micro-pencil and tightline upper lashes in espresso brown.',
+      },
+      upsellPackage: {
+        packageName: 'Festive Red-Carpet Glow Package',
+        includedServices: [
+          'Instant Champagne Radiance Facial',
+          'Glass-Shine Gloss & Blowout Styling',
+          'Candlelit Party Glam Makeup',
+          'Gel Chrome Manicure & Cuticle Ritual',
+        ],
+        suggestedPriceInr: '₹14,900',
+        estimatedDuration: '1 Visit · ~3.5 hrs',
+        pitchLine: `Your one-appointment festive transformation at ${salonName} — walk out camera-ready from crown to fingertips.`,
+      },
+    };
+  }
+
+  if (occasion === 'Pre-Wedding Skin & Hair Prep') {
+    return {
+      headlineTitle: '6-Week Pre-Wedding Luminosity Plan',
+      occasion,
+      matchConfidence: 96,
+      profile: {
+        faceShape: 'Balanced Oval',
+        skinUndertone: 'Warm-Neutral',
+        hairTexture: 'Healthy Lengths Ready for Gloss & Repair',
+        bestFeatures: ['Natural skin glow', 'Expressive brow arch', 'Balanced mid-face'],
+        summary: `A calm, progressive salon prep calendar that protects barrier strength and builds mirror-smooth hair density before wedding week.${prefNote}`,
+      },
+      skincarePrep: {
+        salonTreatment: 'Hydra-Glow Facial + Ceramide Barrier Reset (Series of 3)',
+        prepTimeline: 'Bi-weekly sessions starting 6 weeks prior to wedding week',
+        steps: [
+          'Weeks 6–4: Gentle clarifying hydra-polish + deep scalp detox ritual.',
+          'Weeks 3–2: Peptide collagen infusion + targeted under-eye brightening mask.',
+          'Week 1: Ultra-soothing barrier repair veil + SPF discipline for luminous makeup grip.',
+        ],
+      },
+      hairBlueprint: {
+        hairstyles: [
+          {
+            name: 'Soft Curtain Bangs',
+            whyItFlatters: 'Frames every pre-wedding shoot softly and grows gracefully for bridal updos.',
+          },
+          {
+            name: 'Feathered Shoulder Layers',
+            whyItFlatters: 'Adds natural movement while preserving dense ends for bridal styling.',
+          },
+        ],
+        colorSwatches: [
+          { name: 'Honey Caramel Melt', hex: '#C68B59', note: 'Soft sunlit lift' },
+          { name: 'Smoky Ash Brown', hex: '#6E6058', note: 'Zero-brass toning' },
+          { name: 'Espresso Gloss', hex: '#3B231A', note: 'Sealing silk shine' },
+        ],
+        toningNotes:
+          'Complete primary dimension 3 weeks out, followed by a clear bond-building mirror gloss 5 days before the first function.',
+      },
+      makeupPalette: {
+        eyeMakeupStyle: 'Barely-There Rose-Bronze Tint & Defined Lash Line',
+        baseFinish: 'Fresh Hydrated Dewy',
+        blushPlacement: 'Sun-kissed bridge-and-cheek warmth for effortless daytime shoots',
+        swatches: [
+          { name: 'Petal Pink', hex: '#D89BA6', note: 'Soft daytime lip' },
+          { name: 'Peachy Coral', hex: '#D97A68', note: 'Haldi / Mehendi glow' },
+          { name: 'Dusty Mauve', hex: '#9E6B74', note: 'Subtle tint & blush' },
+        ],
+      },
+      nailsAndFinishing: {
+        nailShape: 'Almond Builder Overlay',
+        gelSwatches: [
+          { name: 'Milky French Glaze', hex: '#F3ECE7', note: 'Clean strengthening BIAB' },
+          { name: 'Glazed Donut Pearl', hex: '#EFE6DF', note: 'Timeless bridal shine' },
+        ],
+        browAndLashTips:
+          'Start nightly castor-peptide brow/lash conditioning 4 weeks out; book gentle brow sculpting 3 days prior.',
+      },
+      upsellPackage: {
+        packageName: 'Pre-Wedding Radiance Countdown Club',
+        includedServices: [
+          '3-Session Hydra-Glow & Barrier Facial Series',
+          'Keratin Bond-Repair Hair Spa + Precision Trim',
+          'Dimension Gloss Refresh & Toning',
+          'Strengthening BIAB Nail Overlay Prep',
+        ],
+        suggestedPriceInr: '₹22,500',
+        estimatedDuration: '3 Scheduled Visits',
+        pitchLine: `Build effortless, camera-ready glow gradually at ${salonName} so wedding week feels calm, radiant, and stress-free.`,
+      },
+    };
+  }
+
+  return {
+    headlineTitle: 'Everyday Chic Effortless Refresh',
+    occasion,
+    matchConfidence: 94,
+    profile: {
+      faceShape: 'Oval / Soft Heart',
+      skinUndertone: 'Warm-Neutral',
+      hairTexture: 'Easy-Style Natural Flow',
+      bestFeatures: ['Clean cheekbone line', 'Bright eyes', 'Soft facial symmetry'],
+      summary: `An elevated, low-maintenance beauty blueprint crafted to look polished in under 10 minutes each morning.${prefNote}`,
+    },
+    skincarePrep: {
+      salonTreatment: 'Hydra-Glow Express Facial + Oxygen Mist',
+      prepTimeline: 'Monthly maintenance ritual for consistently fresh texture',
+      steps: [
+        'Mild amino-acid cleanse + ultrasonic pore refresh for breathable clarity.',
+        'Lightweight hyaluronic + squalane hydration mist for smooth skin bounce.',
+        'Sheer tinted mineral barrier finish that doubles as a daily primer.',
+      ],
+    },
+    hairBlueprint: {
+      hairstyles: [
+        {
+          name: 'Textured Long Bob',
+          whyItFlatters: 'Sharpens the jawline softly and air-dries cleanly with zero heat effort.',
+        },
+        {
+          name: 'Soft Curtain Bangs',
+          whyItFlatters: 'Opens up the eyes instantly and gives ponytail days an editorial finish.',
+        },
+      ],
+      colorSwatches: [
+        { name: 'Chocolate Truffle', hex: '#4E2E22', note: 'Low-maintenance gloss' },
+        { name: 'Honey Caramel Face Frame', hex: '#C68B59', note: 'Subtle brightening' },
+        { name: 'Rose Gold Tint', hex: '#D48C94', note: 'Sheer modern warmth' },
+      ],
+      toningNotes:
+        'Keep soft melted roots with delicate micro-ribbons around the temples so grow-out looks effortless for 10–12 weeks.',
+    },
+    makeupPalette: {
+      eyeMakeupStyle: 'Soft Taupe Wash & Curled Glossy Lashes',
+      baseFinish: 'Breathable Satin Dew',
+      blushPlacement: 'High-apple cream blush tapped gently upward toward the outer eye',
+      swatches: [
+        { name: 'Warm Blush Rose', hex: '#C88F98', note: 'Signature daily lip' },
+        { name: 'Dusty Mauve', hex: '#9E6B74', note: 'Work-to-dinner mauve' },
+        { name: 'Almond Nude', hex: '#CFA895', note: 'Cream cheek tint' },
+      ],
+    },
+    nailsAndFinishing: {
+      nailShape: 'Short Squoval',
+      gelSwatches: [
+        { name: 'Almond Nude', hex: '#CFA895', note: 'Timeless polished hands' },
+        { name: 'Milky French Glaze', hex: '#F3ECE7', note: 'Sheer clean manicure' },
+      ],
+      browAndLashTips:
+        'Book a 20-minute lash tint & soft brow clean-up to wake up looking groomed every day.',
+    },
+    upsellPackage: {
+      packageName: 'Signature Everyday Chic Refresh',
+      includedServices: [
+        'Hydra-Glow Express Facial',
+        'Precision Cut + Gloss Blowout',
+        'Lash Lift & Brow Shaping',
+        'Minimalist Gel Polish Manicure',
+      ],
+      suggestedPriceInr: '₹8,900',
+      estimatedDuration: '1 Visit · ~2.5 hrs',
+      pitchLine: `Walk out of ${salonName} with an effortlessly polished routine designed to flatter your features all month long.`,
+    },
+  };
+}
+
 

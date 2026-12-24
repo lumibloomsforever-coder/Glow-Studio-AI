@@ -32,10 +32,10 @@ const FEATURES: Array<{
     shape: 'petal-frame-1',
   },
   {
-    eyebrow: 'Live Chair Try-On',
-    title: 'Virtual Chair Previewer',
+    eyebrow: 'In-Chair Consultation',
+    title: '360° AI Glow-Up Strategy',
     description:
-      'Preview hair glosses and bridal lip shades right at the mirror with pixel-aligned split-sliders, brush precision, and Gemini undertone formulas.',
+      'Analyze any client selfie to deliver a 5-card skincare, hair cut & color, makeup, and nail makeover blueprint with shareable PNG card and WhatsApp quote.',
     icon: Palette,
     view: 'virtual-chair',
     shape: 'petal-frame-2',
