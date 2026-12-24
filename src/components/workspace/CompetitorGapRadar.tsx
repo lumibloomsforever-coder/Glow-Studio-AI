@@ -195,7 +195,7 @@ export const CompetitorGapRadar: React.FC<CompetitorGapRadarProps> = ({
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-7 py-3 text-[12px] font-semibold tracking-[0.08em] uppercase text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)] hover:bg-[#B37781] cursor-pointer disabled:opacity-60"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#C88F98] px-6 sm:px-7 py-3 text-[12px] font-semibold tracking-[0.08em] uppercase text-white shadow-[0_10px_24px_rgba(200,143,152,0.4)] hover:bg-[#B37781] cursor-pointer disabled:opacity-60"
           >
             {isLoading ? (
               <>

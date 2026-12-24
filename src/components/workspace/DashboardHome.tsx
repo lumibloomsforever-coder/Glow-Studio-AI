@@ -119,54 +119,54 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       </div>
 
       {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-3.5 sm:p-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#7D6267] break-words">
               Transformations
             </span>
             <Camera className="h-4 w-4 shrink-0 text-[#C88F98]" />
           </div>
-          <p className="mt-2 font-script text-[30px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
+          <p className="mt-2 font-script text-[32px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
             {transformationsCount}
           </p>
           <p className="mt-1 text-[11px] text-[#634B50] break-words">Scoped to {selectedBranch === 'All Branches' ? 'all branches' : 'this branch'}</p>
         </article>
 
-        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-3.5 sm:p-5">
+        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#7D6267] break-words">
               Lookbook Views
             </span>
             <Eye className="h-4 w-4 shrink-0 text-[#C88F98]" />
           </div>
-          <p className="mt-2 font-script text-[30px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
+          <p className="mt-2 font-script text-[32px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
             {lookbookViews}
           </p>
           <p className="mt-1 text-[11px] text-[#634B50]">Portfolio slider engagements</p>
         </article>
 
-        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-3.5 sm:p-5">
+        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#7D6267] break-words">
               Captured Leads
             </span>
             <UserCheck className="h-4 w-4 shrink-0 text-[#C88F98]" />
           </div>
-          <p className="mt-2 font-script text-[30px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
+          <p className="mt-2 font-script text-[32px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
             {leadsCount}
           </p>
           <p className="mt-1 text-[11px] text-[#634B50]">From Matchmaker Lead Quiz</p>
         </article>
 
-        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-3.5 sm:p-5">
+        <article className="vintage-double-frame min-w-0 rounded-[20px] bg-[#F6EFEA] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#7D6267] break-words">
               Saved Campaigns
             </span>
             <BookmarkCheck className="h-4 w-4 shrink-0 text-[#C88F98]" />
           </div>
-          <p className="mt-2 font-script text-[30px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
+          <p className="mt-2 font-script text-[32px] sm:text-[38px] leading-none text-[#3D2C30] tabular-nums">
             {savedCampaignsCount}
           </p>
           <p className="mt-1 text-[11px] text-[#634B50]">Broadcasts, radars &amp; bundles</p>

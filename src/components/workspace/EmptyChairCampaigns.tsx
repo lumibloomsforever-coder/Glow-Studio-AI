@@ -327,7 +327,7 @@ export const EmptyChairCampaigns: React.FC<EmptyChairCampaignsProps> = ({
 
           {/* Instagram Story Script + Scarcity SMS */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-8 rounded-[22px] border border-[#B2969B] bg-[#F6EFEA] p-6">
+            <div className="lg:col-span-8 min-w-0 rounded-[22px] border border-[#B2969B] bg-[#F6EFEA] p-4 sm:p-6">
               <div className="flex items-center justify-between gap-3 border-b border-[#B2969B]/45 pb-3.5">
                 <div className="flex items-center gap-2">
                   <Film className="h-4 w-4 text-[#C88F98]" />
@@ -386,7 +386,7 @@ export const EmptyChairCampaigns: React.FC<EmptyChairCampaignsProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-[22px] border border-[#B2969B] bg-[#DEC6CE]/50 p-6 flex flex-col justify-between">
+            <div className="lg:col-span-4 min-w-0 rounded-[22px] border border-[#B2969B] bg-[#DEC6CE]/50 p-4 sm:p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">

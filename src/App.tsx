@@ -64,6 +64,7 @@ const BRAND_STORAGE_KEY = 'glowstudio_brand_profile_v2';
 const METRICS_STORAGE_KEY = 'glowstudio_workspace_metrics_v1';
 const LEADS_STORAGE_KEY = 'glowstudio_salon_leads_v1';
 const LAST_WORK_STORAGE_KEY = 'lumiglow_last_work_v1';
+const GUEST_SESSION_KEY = 'lumiglow_guest_session';
 
 const WORKSPACE_VIEW_LABELS: Record<WorkspaceView, string> = {
   overview: 'Executive Home',
@@ -193,7 +194,7 @@ function loadLocalLeads(): SalonLead[] {
 
 export default function App() {
   const [authUser, setAuthUser] = useState<SalonAuthUser | null>(null);
-  const [authChecking, setAuthChecking] = useState<boolean>(Boolean(supabase));
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [transitionConfig, setTransitionConfig] = useState<TransitionConfig | null>(
     null
   );
@@ -229,48 +230,93 @@ export default function App() {
     onCta: () => void;
   } | null>(null);
 
-  // Restore existing Supabase session so returning signed-in members auto-enter
+  // Restore existing Supabase session or persistent guest session on every page load
   useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      try {
+        if (supabase) {
+          const { data } = await supabase.auth.getSession();
+          if (!active) return;
+          const mapped = mapSupabaseUser(data.session?.user ?? null);
+          if (mapped) {
+            setAuthUser(mapped);
+            setAppMode('workspace');
+            if (mapped.salonName) {
+              setBrandProfile((prev) => ({
+                ...prev,
+                salonName: mapped.salonName,
+              }));
+            }
+            return;
+          }
+        }
+
+        // Fall back to persisted guest session if user chose Guest Preview
+        try {
+          if (localStorage.getItem(GUEST_SESSION_KEY) === 'true' && active) {
+            setAuthUser(GUEST_AUTH_USER);
+            setAppMode('workspace');
+          }
+        } catch {
+          // Ignore localStorage access errors
+        }
+      } catch {
+        // Still allow guest session check if Supabase getSession errors transiently
+        try {
+          if (localStorage.getItem(GUEST_SESSION_KEY) === 'true' && active) {
+            setAuthUser(GUEST_AUTH_USER);
+            setAppMode('workspace');
+          }
+        } catch {
+          // Ignore
+        }
+      } finally {
+        if (active) setIsAuthLoading(false);
+      }
+    };
+
+    void restoreSession();
+
     if (!supabase) {
-      setAuthChecking(false);
-      return;
+      return () => {
+        active = false;
+      };
     }
 
-    let active = true;
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (!active) return;
-        const mapped = mapSupabaseUser(data.session?.user ?? null);
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'SIGNED_OUT') {
+        try {
+          localStorage.removeItem(GUEST_SESSION_KEY);
+        } catch {
+          // Ignore
+        }
+        setAuthUser(null);
+        setTransitionConfig(null);
+        return;
+      }
+      if (
+        event === 'INITIAL_SESSION' ||
+        event === 'SIGNED_IN' ||
+        event === 'TOKEN_REFRESHED' ||
+        event === 'USER_UPDATED'
+      ) {
+        const mapped = mapSupabaseUser(session?.user ?? null);
         if (mapped) {
+          try {
+            localStorage.removeItem(GUEST_SESSION_KEY);
+          } catch {
+            // Ignore
+          }
           setAuthUser(mapped);
-          setAppMode('workspace');
           if (mapped.salonName) {
             setBrandProfile((prev) => ({
               ...prev,
               salonName: mapped.salonName,
             }));
           }
-        }
-      })
-      .catch(() => {
-        // Stay on entry screen if session check fails
-      })
-      .finally(() => {
-        if (active) setAuthChecking(false);
-      });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-      if (event === 'SIGNED_OUT') {
-        setAuthUser(null);
-        setTransitionConfig(null);
-        return;
-      }
-      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-        const mapped = mapSupabaseUser(session?.user ?? null);
-        if (mapped) {
-          setAuthUser(mapped);
         }
       }
     });
@@ -501,6 +547,11 @@ export default function App() {
   }, []);
 
   const handleAuthenticated = useCallback((user: SalonAuthUser) => {
+    try {
+      localStorage.removeItem(GUEST_SESSION_KEY);
+    } catch {
+      // Ignore
+    }
     setAuthUser(user);
     if (!user.isGuest && user.salonName) {
       setBrandProfile((prev) => ({ ...prev, salonName: user.salonName }));
@@ -512,14 +563,24 @@ export default function App() {
   }, []);
 
   const handleGuestAccess = useCallback(() => {
+    try {
+      localStorage.setItem(GUEST_SESSION_KEY, 'true');
+    } catch {
+      // Ignore
+    }
     setAuthUser(GUEST_AUTH_USER);
     setTransitionConfig(createWelcomeTransition(GUEST_AUTH_USER.firstName));
-    setAppMode('marketing');
-    setMarketingPage('home');
+    setAppMode('workspace');
+    setWorkspaceView('overview');
     window.scrollTo({ top: 0 });
   }, []);
 
   const handleSignOut = useCallback(async () => {
+    try {
+      localStorage.removeItem(GUEST_SESSION_KEY);
+    } catch {
+      // Ignore
+    }
     await signOutSalonMember();
     setAuthUser(null);
     setTransitionConfig(null);
@@ -547,7 +608,7 @@ export default function App() {
   const vaultEntries = savedEntries.length > 0 ? savedEntries : attributedSeeds;
   const vaultCount = vaultEntries.length + leads.length;
 
-  if (authChecking) {
+  if (isAuthLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F6EFEA] px-6 text-center">
         <p className="font-script text-[44px] leading-none text-[#3D2C30]">
@@ -556,8 +617,8 @@ export default function App() {
         <p className="mt-2 text-[11px] font-bold tracking-[0.16em] uppercase text-[#C88F98]">
           Luxury Salon Growth &amp; Marketing OS
         </p>
-        <p className="mt-3 text-[12px] font-semibold tracking-[0.16em] uppercase text-[#B2969B]">
-          Opening your studio...
+        <p className="mt-4 text-[12px] font-semibold tracking-[0.16em] uppercase text-[#B2969B]">
+          Restoring your studio session…
         </p>
       </div>
     );
@@ -702,7 +763,7 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-20 lg:bottom-5 left-5 z-50 flex items-center gap-4 rounded-full border border-[#DEC6CE] bg-[#3D2C30] px-5 py-3 text-[#F6EFEA] shadow-[0_18px_48px_rgba(61,44,48,0.3)]"
+            className="fixed bottom-24 left-4 right-4 sm:right-auto md:bottom-5 md:left-5 z-50 flex items-center gap-3 sm:gap-4 rounded-2xl sm:rounded-full border border-[#DEC6CE] bg-[#3D2C30] px-4 sm:px-5 py-3 text-[#F6EFEA] shadow-[0_18px_48px_rgba(61,44,48,0.3)]"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C88F98] text-white">
               <Check className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -826,7 +887,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#B2969B]/60 bg-[#F6EFEA] py-12">
+      <footer className="border-t border-[#B2969B]/60 bg-[#F6EFEA] pt-12 pb-24 md:pb-12">
         <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center">
           <div>
             <p className="font-script text-[32px] leading-none text-[#3D2C30]">

@@ -335,7 +335,7 @@ export const MarginSimulator: React.FC<MarginSimulatorProps> = ({
             return (
               <article
                 key={key}
-                className="vintage-double-frame flex flex-col justify-between rounded-[24px] bg-[#F6EFEA] p-6"
+                className="vintage-double-frame flex flex-col justify-between rounded-[24px] bg-[#F6EFEA] p-4 sm:p-6 min-w-0"
               >
                 <div>
                   <p className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#C88F98]">

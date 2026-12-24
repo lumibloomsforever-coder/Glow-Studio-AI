@@ -9,6 +9,7 @@ export const ASSETS = {
   keratinAfter: '/src/assets/images/keratin_after_1798055892651.jpg',
   nailsBefore: '/src/assets/images/nails_before_1798055893158.jpg',
   nailsRoseQuartzAfter: '/src/assets/images/nails_rose_quartz_after_1798055893410.jpg',
+  sampleHand: '/src/assets/images/sample_hand_manicure_1798118713790.jpg',
 };
 
 export const SAMPLE_SETS: Array<{

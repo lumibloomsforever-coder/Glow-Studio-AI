@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import {
   Home,
-  LayoutDashboard,
-  Plus,
-  Sparkles,
   Camera,
   Palette,
   CalendarClock,
@@ -19,6 +16,9 @@ import {
   Globe,
   Check,
   ArrowRight,
+  FolderHeart,
+  Grid2X2,
+  BookOpen,
 } from 'lucide-react';
 import { UserProfileAvatar } from './UserProfileAvatar';
 import { GreetingBanner } from './GreetingBanner';
@@ -53,30 +53,81 @@ interface OperatingSystemLayoutProps {
 const DAILY_GROUP: Array<{
   id: WorkspaceView;
   label: string;
+  description: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'studio', label: 'Before & After Posts', icon: Camera },
-  { id: 'virtual-chair', label: 'Live Shade Preview', icon: Palette },
-  { id: 'empty-chair', label: 'Fill Slow Days', icon: CalendarClock },
-  { id: 'google-review', label: 'Google Review Replies', icon: Star },
+  {
+    id: 'studio',
+    label: 'Before & After Posts',
+    description: 'Branded collages, captions & Reel scripts in 10s.',
+    icon: Camera,
+  },
+  {
+    id: 'virtual-chair',
+    label: 'Live Shade Preview',
+    description: 'Preview hair gloss & bridal lip shades on selfies.',
+    icon: Palette,
+  },
+  {
+    id: 'empty-chair',
+    label: 'Fill Slow Days',
+    description: 'WhatsApp broadcasts & Story scripts for open slots.',
+    icon: CalendarClock,
+  },
+  {
+    id: 'google-review',
+    label: 'Google Review Replies',
+    description: 'Warm local SEO replies & weekly Maps posts.',
+    icon: Star,
+  },
 ];
 
 const STRATEGY_GROUP: Array<{
   id: WorkspaceView;
   label: string;
+  description: string;
   icon: React.ComponentType<{ className?: string }>;
   badgeKey?: 'leads';
 }> = [
   {
     id: 'lead-quiz',
     label: 'Lead Quiz & Inbox',
+    description: 'Instagram bio matchmaker quiz & WhatsApp leads.',
     icon: UserCheck,
     badgeKey: 'leads',
   },
-  { id: 'leaderboard', label: 'Team Leaderboard', icon: Trophy },
-  { id: 'competitor-radar', label: 'Competitor Radar', icon: Radar },
-  { id: 'margin-simulator', label: 'Profit Calculator', icon: Calculator },
-  { id: 'settings', label: 'Brand & Branches', icon: Settings },
+  {
+    id: 'leaderboard',
+    label: 'Team Leaderboard',
+    description: 'Credit transformations & celebrate top stylists.',
+    icon: Trophy,
+  },
+  {
+    id: 'competitor-radar',
+    label: 'Competitor Radar',
+    description: 'Spot rival gaps and win clients without discounts.',
+    icon: Radar,
+  },
+  {
+    id: 'margin-simulator',
+    label: 'Profit Calculator',
+    description: 'Real profit per chair hour & value-add bundles.',
+    icon: Calculator,
+  },
+];
+
+const WORKSPACE_UTIL_GROUP: Array<{
+  id: WorkspaceView;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    id: 'settings',
+    label: 'Brand & Branches',
+    description: 'Salon name, city, handle, branches & stylists.',
+    icon: Settings,
+  },
 ];
 
 const VIEW_META: Record<WorkspaceView, { title: string; subtitle: string }> = {
@@ -233,9 +284,10 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
             Leads, Team &amp; Profit
           </p>
           <nav aria-label="Owner strategy tools" className="mt-2.5 space-y-1">
-            {STRATEGY_GROUP.map((item) => {
+            {[...STRATEGY_GROUP, ...WORKSPACE_UTIL_GROUP].map((item) => {
               const Icon = item.icon;
               const isActive = activeView === item.id;
+              const hasLeadsBadge = 'badgeKey' in item && item.badgeKey === 'leads';
               return (
                 <button
                   key={item.id}
@@ -255,7 +307,7 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
                     />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  {item.badgeKey === 'leads' && leadsCount > 0 && (
+                  {hasLeadsBadge && leadsCount > 0 && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
                         isActive
@@ -292,13 +344,218 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
     </div>
   );
 
+  const renderMobileDrawerContent = () => (
+    <div className="flex flex-1 flex-col gap-5 px-4 py-5 pb-8">
+      {/* Branch Switcher */}
+      <div className="rounded-[18px] border border-[#B2969B]/70 bg-[#F6EFEA] p-3.5">
+        <label
+          htmlFor="mobile-branch-select"
+          className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#7D6267]"
+        >
+          <Building2 className="h-3.5 w-3.5 text-[#C88F98]" />
+          Active Branch
+        </label>
+        <select
+          id="mobile-branch-select"
+          value={selectedBranch}
+          onChange={(e) => onBranchChange(e.target.value)}
+          className="w-full rounded-full border border-[#B2969B] bg-[#DEC6CE]/35 px-4 py-2 text-[13px] font-semibold text-[#3D2C30] focus:border-[#C88F98] focus:outline-none"
+        >
+          {branchOptions.map((branch) => (
+            <option key={branch} value={branch}>
+              {branch}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Saved Projects Vault & Resume Last Work */}
+      <div className="space-y-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setDrawerOpen(false);
+            onOpenVault();
+          }}
+          className="flex w-full items-center justify-between gap-3 rounded-[18px] border border-[#C88F98]/70 bg-[#F6EFEA] px-4 py-3 text-left shadow-xs active:scale-[0.99] cursor-pointer"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DEC6CE]/70 text-[#C88F98]">
+              <FolderHeart className="h-4 w-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-bold text-[#3D2C30]">
+                Saved Projects Vault
+              </span>
+              <span className="block truncate text-[11px] text-[#7D6267]">
+                Saved lookbook cards &amp; captured leads
+              </span>
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full bg-[#3D2C30] px-2.5 py-0.5 text-[10px] font-bold text-[#F6EFEA] tabular-nums">
+            {vaultCount}
+          </span>
+        </button>
+
+        <PWAInstallButton variant="mobile-menu" />
+      </div>
+
+      {/* Group 1: Daily Chair & Posts (4 Tools) */}
+      <div>
+        <p className="px-2 text-[10px] font-bold tracking-[0.14em] uppercase text-[#7D6267]">
+          Daily Chair &amp; Posts
+        </p>
+        <nav aria-label="Daily chair and posts tools" className="mt-2 space-y-1.5">
+          {DAILY_GROUP.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectTool(item.id)}
+                className={`flex w-full items-start gap-3 rounded-[16px] px-3.5 py-3 text-left transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[#C88F98] text-white shadow-[0_8px_18px_rgba(200,143,152,0.35)]'
+                    : 'bg-[#F6EFEA]/90 text-[#3D2C30] border border-[#B2969B]/45 hover:border-[#C88F98]'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                    isActive
+                      ? 'bg-white/25 text-white'
+                      : 'bg-[#DEC6CE]/60 text-[#C88F98]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-bold leading-snug">
+                    {item.label}
+                  </span>
+                  <span
+                    className={`mt-0.5 block text-[11px] leading-snug ${
+                      isActive ? 'text-white/85' : 'text-[#634B50]'
+                    }`}
+                  >
+                    {item.description}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Group 2: Leads, Team & Profit (4 Tools) */}
+      <div className="border-t border-[#B2969B]/45 pt-4">
+        <p className="px-2 text-[10px] font-bold tracking-[0.14em] uppercase text-[#7D6267]">
+          Leads, Team &amp; Profit
+        </p>
+        <nav aria-label="Leads, team and profit tools" className="mt-2 space-y-1.5">
+          {STRATEGY_GROUP.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectTool(item.id)}
+                className={`flex w-full items-start gap-3 rounded-[16px] px-3.5 py-3 text-left transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[#C88F98] text-white shadow-[0_8px_18px_rgba(200,143,152,0.35)]'
+                    : 'bg-[#F6EFEA]/90 text-[#3D2C30] border border-[#B2969B]/45 hover:border-[#C88F98]'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                    isActive
+                      ? 'bg-white/25 text-white'
+                      : 'bg-[#DEC6CE]/60 text-[#C88F98]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[13px] font-bold leading-snug">
+                      {item.label}
+                    </span>
+                    {item.badgeKey === 'leads' && leadsCount > 0 && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                          isActive
+                            ? 'bg-white/25 text-white'
+                            : 'bg-[#DEC6CE]/70 text-[#3D2C30]'
+                        }`}
+                      >
+                        {leadsCount}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={`mt-0.5 block text-[11px] leading-snug ${
+                      isActive ? 'text-white/85' : 'text-[#634B50]'
+                    }`}
+                  >
+                    {item.description}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Studio Shortcuts */}
+      <div className="border-t border-[#B2969B]/45 pt-4 space-y-2">
+        <button
+          type="button"
+          onClick={() => handleSelectTool('settings')}
+          className="flex w-full items-center gap-2.5 rounded-full border border-[#B2969B]/70 bg-[#F6EFEA] px-4 py-2.5 text-[12.5px] font-semibold text-[#3D2C30] cursor-pointer"
+        >
+          <Settings className="h-4 w-4 text-[#C88F98]" />
+          Brand &amp; Branches Settings
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setDrawerOpen(false);
+            onOpenPublicLookbook();
+          }}
+          className="flex w-full items-center gap-2.5 rounded-full border border-[#B2969B]/70 bg-[#F6EFEA] px-4 py-2.5 text-[12.5px] font-semibold text-[#3D2C30] cursor-pointer"
+        >
+          <BookOpen className="h-4 w-4 text-[#C88F98]" />
+          View Public Lookbook
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setDrawerOpen(false);
+            onSwitchToMarketing();
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#3D2C30] px-4 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#F6EFEA] cursor-pointer"
+        >
+          <Globe className="h-3.5 w-3.5" />
+          Back to Website
+        </button>
+      </div>
+    </div>
+  );
+
+  const isDrawerTriggerHighlighted =
+    activeView !== 'overview' &&
+    activeView !== 'studio' &&
+    activeView !== 'virtual-chair';
+
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F6EFEA] text-[#3D2C30] flex flex-col">
-      {/* TOP BAR */}
-      <header className="sticky top-0 z-40 border-b border-[#B2969B]/60 bg-[#F6EFEA]/96 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Top-Left User Profile Avatar + Salon Brand */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      {/* SIMPLIFIED MOBILE TOP BAR (< 768px) */}
+      <header className="sticky top-0 z-40 border-b border-[#DEC6CE] bg-[#F6EFEA]/96 backdrop-blur-md md:hidden">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <UserProfileAvatar
               user={user}
               onOpenSettings={() => handleSelectTool('settings')}
@@ -307,26 +564,59 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
             <button
               type="button"
               onClick={() => handleSelectTool('overview')}
-              className="min-w-0 max-w-[140px] sm:max-w-none cursor-pointer text-left"
+              className="min-w-0 text-left cursor-pointer"
             >
-              <span className="block font-script text-[22px] sm:text-[28px] leading-none text-[#3D2C30] truncate">
+              <span className="block font-script text-[24px] leading-none text-[#3D2C30] truncate">
+                Hi, {user.firstName}!
+              </span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Open all studio tools menu"
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C88F98] px-4 py-2 text-[12px] font-bold tracking-[0.04em] text-white shadow-[0_6px_16px_rgba(200,143,152,0.4)] hover:bg-[#B37781] active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <span>Tools</span>
+            <Menu className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
+
+      {/* DESKTOP & TABLET TOP BAR (md: and up) */}
+      <header className="hidden md:block sticky top-0 z-40 border-b border-[#B2969B]/60 bg-[#F6EFEA]/96 backdrop-blur-md">
+        <div className="flex items-center justify-between gap-3 px-6 py-3">
+          {/* Top-Left User Profile Avatar + Salon Brand */}
+          <div className="flex items-center gap-3 min-w-0">
+            <UserProfileAvatar
+              user={user}
+              onOpenSettings={() => handleSelectTool('settings')}
+              onSignOut={onSignOut}
+            />
+            <button
+              type="button"
+              onClick={() => handleSelectTool('overview')}
+              className="min-w-0 cursor-pointer text-left"
+            >
+              <span className="block font-script text-[28px] leading-none text-[#3D2C30] truncate">
                 {brandProfile.salonName || 'LumiGlow AI'}
               </span>
-              <span className="hidden sm:block mt-0.5 text-[9px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
+              <span className="block mt-0.5 text-[9px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
                 LumiGlow AI · Luxury Salon Growth &amp; Marketing OS
               </span>
             </button>
           </div>
 
           {/* Branch Switcher + Return to Website + Drawer trigger */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <div className="relative inline-flex items-center">
               <Building2 className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#C88F98]" />
               <select
                 aria-label="Choose salon branch"
                 value={selectedBranch}
                 onChange={(e) => onBranchChange(e.target.value)}
-                className="max-w-[145px] sm:max-w-none truncate rounded-full border border-[#B2969B] bg-[#DEC6CE]/45 py-1.5 pl-8 pr-6 text-[11px] sm:text-[12px] font-semibold text-[#3D2C30] focus:border-[#C88F98] focus:outline-none cursor-pointer"
+                className="truncate rounded-full border border-[#B2969B] bg-[#DEC6CE]/45 py-1.5 pl-8 pr-6 text-[12px] font-semibold text-[#3D2C30] focus:border-[#C88F98] focus:outline-none cursor-pointer"
               >
                 {branchOptions.map((branch) => (
                   <option key={branch} value={branch}>
@@ -336,12 +626,12 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
               </select>
             </div>
 
-            <PWAInstallButton variant="header" className="hidden md:inline-flex" />
+            <PWAInstallButton variant="header" />
 
             <button
               type="button"
               onClick={onSwitchToMarketing}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#3D2C30] bg-[#3D2C30] px-4 py-1.5 text-[11px] font-semibold tracking-[0.05em] uppercase text-[#F6EFEA] hover:bg-[#C88F98] hover:border-[#C88F98] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#3D2C30] bg-[#3D2C30] px-4 py-1.5 text-[11px] font-semibold tracking-[0.05em] uppercase text-[#F6EFEA] hover:bg-[#C88F98] hover:border-[#C88F98] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
               Back to Website
@@ -359,8 +649,8 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
         </div>
       </header>
 
-      {/* 3-COLUMN WORKSPACE */}
-      <div className="flex flex-1 flex-col lg:flex-row min-w-0 pb-20 lg:pb-0">
+      {/* 3-COLUMN WORKSPACE (Desktop intact on md+/lg+/xl+) */}
+      <div className="flex flex-1 flex-col lg:flex-row min-w-0">
         {/* EXPANDED TOP-LEFT PROFILE & "CONTINUE YOUR WORK" NAVIGATION STACK */}
         <TopLeftWorkspaceDock
           activeView={activeView}
@@ -372,14 +662,16 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
         />
 
         {/* CENTER WORKSPACE */}
-        <main className="w-full max-w-full min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-[1040px] min-w-0 space-y-6">
-            {/* Personalized Greeting & Rotating Salon Punchlines */}
-            <GreetingBanner firstName={user.firstName} compact />
+        <main className="w-full max-w-full min-w-0 flex-1 overflow-x-hidden px-4 pt-4 pb-24 sm:px-6 md:py-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-[1040px] min-w-0 space-y-5 md:space-y-6">
+            {/* Personalized Greeting & Rotating Salon Punchlines (Desktop/Tablet) */}
+            <div className="hidden md:block">
+              <GreetingBanner firstName={user.firstName} compact />
+            </div>
 
             {/* Friendly 3-Step Quick Start Bar */}
-            <div className="rounded-[20px] border border-[#B2969B]/65 bg-[#E3D2C4]/40 px-4 py-3.5 sm:px-5">
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="rounded-[20px] border border-[#B2969B]/65 bg-[#E3D2C4]/40 p-4 sm:px-5 sm:py-3.5">
+              <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
                 <span className="text-[11px] font-bold tracking-[0.12em] uppercase text-[#7D6267] whitespace-nowrap">
                   3-Step Quick Start
                 </span>
@@ -415,7 +707,9 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
                               step.num
                             )}
                           </span>
-                          <span className="sm:whitespace-nowrap break-words">{step.label}</span>
+                          <span className="sm:whitespace-nowrap break-words">
+                            {step.label}
+                          </span>
                         </button>
                         {idx < quickStartSteps.length - 1 && (
                           <ArrowRight
@@ -433,10 +727,10 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
             {/* Plain-English Tool Header & 1-Line Helper Subtitle */}
             <div className="flex flex-col gap-1 border-b border-[#B2969B]/45 pb-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <h1 className="font-script text-2xl sm:text-4xl leading-tight break-words text-[#3D2C30]">
+                <h1 className="font-script text-[28px] sm:text-4xl leading-tight break-words text-[#3D2C30]">
                   {currentMeta.title}
                 </h1>
-                <p className="mt-1.5 text-[14px] leading-[1.55] text-[#634B50]">
+                <p className="mt-1 text-[13.5px] sm:text-[14px] leading-[1.55] text-[#634B50]">
                   {currentMeta.subtitle}
                 </p>
               </div>
@@ -463,87 +757,113 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
         </aside>
       </div>
 
-      {/* MOBILE DRAWER */}
+      {/* SLIDE-OVER "TOOLS" DRAWER (Full-height on mobile/tablet) */}
       {drawerOpen && (
         <div
           className="fixed inset-0 z-50 flex justify-end xl:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="Salon studio menu"
+          aria-label="Salon studio tools menu"
         >
           <div
             className="fixed inset-0 bg-[#3D2C30]/55 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative z-10 h-full w-[285px] max-w-[86vw] border-l border-[#B2969B] bg-[#DEC6CE] shadow-2xl overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#B2969B]/55 px-5 py-4">
-              <span className="font-script text-[26px] leading-none text-[#3D2C30]">
-                Studio Tools
-              </span>
+          <aside className="relative z-10 flex h-full w-[320px] max-w-[90vw] flex-col border-l border-[#B2969B] bg-[#DEC6CE] shadow-2xl overflow-y-auto">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#B2969B]/55 bg-[#DEC6CE]/96 px-5 py-4 backdrop-blur-sm">
+              <div className="min-w-0">
+                <span className="block font-script text-[26px] leading-none text-[#3D2C30]">
+                  LumiGlow Tools
+                </span>
+                <span className="mt-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#7D6267]">
+                  {brandProfile.salonName}
+                </span>
+              </div>
               <button
                 type="button"
-                aria-label="Close drawer"
+                aria-label="Close tools menu"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#B2969B] bg-[#F6EFEA] text-[#3D2C30]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#B2969B] bg-[#F6EFEA] text-[#3D2C30] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            {renderRightSidebarContent()}
+            {renderMobileDrawerContent()}
           </aside>
         </div>
       )}
 
-      {/* MOBILE BOTTOM QUICK-ACTION BAR */}
+      {/* NATIVE MOBILE BOTTOM TAB BAR (< 768px) */}
       <nav
-        aria-label="Mobile quick actions"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#B2969B]/70 bg-[#F6EFEA]/97 px-1 py-2 backdrop-blur-md lg:hidden"
+        aria-label="Mobile bottom navigation"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[#DEC6CE] bg-[#F6EFEA]/97 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md shadow-[0_-8px_24px_rgba(61,44,48,0.06)] md:hidden"
       >
         <button
           type="button"
-          onClick={onSwitchToMarketing}
-          className="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#634B50]"
-        >
-          <Home className="h-4 w-4 text-[#C88F98]" />
-          <span>Website</span>
-        </button>
-        <button
-          type="button"
           onClick={() => handleSelectTool('overview')}
-          className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold ${
+          className={`flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
             activeView === 'overview' ? 'text-[#C88F98]' : 'text-[#634B50]'
           }`}
         >
-          <LayoutDashboard className="h-4 w-4" />
-          <span>Home</span>
+          <span
+            className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+              activeView === 'overview' ? 'bg-[#DEC6CE]/60' : ''
+            }`}
+          >
+            <Home className="h-[18px] w-[18px]" />
+          </span>
+          <span className="leading-none">Home</span>
         </button>
+
         <button
           type="button"
           onClick={() => handleSelectTool('studio')}
-          className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#3D2C30]"
-        >
-          <span className="flex h-7 w-7 -mt-3 items-center justify-center rounded-full bg-[#C88F98] text-white shadow-md">
-            <Plus className="h-4 w-4" />
-          </span>
-          <span>New</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSelectTool('lead-quiz')}
-          className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold ${
-            activeView === 'lead-quiz' ? 'text-[#C88F98]' : 'text-[#634B50]'
+          className={`flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
+            activeView === 'studio' ? 'text-[#C88F98]' : 'text-[#634B50]'
           }`}
         >
-          <Sparkles className="h-4 w-4" />
-          <span>Quiz</span>
+          <span
+            className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+              activeView === 'studio' ? 'bg-[#DEC6CE]/60' : ''
+            }`}
+          >
+            <Camera className="h-[18px] w-[18px]" />
+          </span>
+          <span className="leading-none">Before/After</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => handleSelectTool('virtual-chair')}
+          className={`flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
+            activeView === 'virtual-chair' ? 'text-[#C88F98]' : 'text-[#634B50]'
+          }`}
+        >
+          <span
+            className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+              activeView === 'virtual-chair' ? 'bg-[#DEC6CE]/60' : ''
+            }`}
+          >
+            <Palette className="h-[18px] w-[18px]" />
+          </span>
+          <span className="leading-none">Chair Preview</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#634B50]"
+          className={`flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-semibold transition-colors cursor-pointer ${
+            isDrawerTriggerHighlighted ? 'text-[#C88F98]' : 'text-[#634B50]'
+          }`}
         >
-          <Menu className="h-4 w-4 text-[#C88F98]" />
-          <span>Tools</span>
+          <span
+            className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+              isDrawerTriggerHighlighted ? 'bg-[#DEC6CE]/60' : ''
+            }`}
+          >
+            <Grid2X2 className="h-[18px] w-[18px]" />
+          </span>
+          <span className="leading-none">More Tools</span>
         </button>
       </nav>
     </div>

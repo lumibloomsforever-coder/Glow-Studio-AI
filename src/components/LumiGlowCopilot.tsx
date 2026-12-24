@@ -256,13 +256,13 @@ export const LumiGlowCopilot: React.FC<LumiGlowCopilotProps> = ({
   };
 
   return (
-    <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 flex flex-col items-end gap-3">
       {/* Sleek Glassmorphic Copilot Drawer */}
       {open && (
         <section
           role="dialog"
           aria-label="LumiGlow AI Copilot"
-          className="flex h-[min(520px,calc(100vh-140px))] w-[calc(100vw-2rem)] sm:w-[360px] flex-col overflow-hidden rounded-[26px] border border-[#B2969B]/80 bg-[#F6EFEA]/94 shadow-[0_24px_60px_rgba(61,44,48,0.24)] backdrop-blur-lg ring-1 ring-[#DEC6CE]"
+          className="flex h-[min(500px,calc(100vh-156px))] md:h-[min(520px,calc(100vh-120px))] w-[calc(100vw-2rem)] sm:w-[360px] flex-col overflow-hidden rounded-[26px] border border-[#B2969B]/80 bg-[#F6EFEA]/94 shadow-[0_24px_60px_rgba(61,44,48,0.24)] backdrop-blur-lg ring-1 ring-[#DEC6CE]"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-3 border-b border-[#B2969B]/50 bg-gradient-to-r from-[#DEC6CE]/75 via-[#F6EFEA]/85 to-[#E3D2C4]/75 px-4 py-3.5">
@@ -385,7 +385,7 @@ export const LumiGlowCopilot: React.FC<LumiGlowCopilotProps> = ({
       {/* Floating Trigger Row: Hovering Pill Bubble + Luxury Mirror/Wand Button */}
       <div className="flex items-center gap-2.5">
         {!open && !bubbleDismissed && (
-          <div className="group flex items-center gap-1.5 rounded-full border border-[#B2969B]/80 bg-[#E3D2C4]/95 pl-4 pr-2 py-2 text-[12px] font-semibold text-[#3D2C30] shadow-[0_10px_28px_rgba(61,44,48,0.16)] backdrop-blur-sm animate-float-gentle">
+          <div className="group hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#B2969B]/80 bg-[#E3D2C4]/95 pl-4 pr-2 py-2 text-[12px] font-semibold text-[#3D2C30] shadow-[0_10px_28px_rgba(61,44,48,0.16)] backdrop-blur-sm animate-float-gentle">
             <button
               type="button"
               onClick={() => setOpen(true)}

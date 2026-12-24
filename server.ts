@@ -427,12 +427,26 @@ Return strictly matching JSON with:
         return;
       }
 
-      const cleanMode = mode === "lip" ? "Bridal Lip & Blush Shade" : "Hair Color & Gloss";
-      const cleanFinish = finish === "gloss" ? "Glass Shine" : "Matte Velvet";
+      const cleanMode =
+        mode === "lip"
+          ? "Bridal Lip & Blush Shade"
+          : mode === "nails"
+            ? "Luxury Gel Manicure & Nail Art"
+            : mode === "hairstyle"
+              ? "Hairstyle, Cut & Styling"
+              : "Hair Color & Gloss";
+      const cleanFinish =
+        finish === "chrome"
+          ? "Chrome Pearl"
+          : finish === "gloss"
+            ? "Glass Shine"
+            : "Matte Velvet";
       const cleanShade =
         typeof shadeName === "string" && shadeName.trim()
           ? shadeName.trim().slice(0, 60)
-          : "Honey Caramel";
+          : mode === "nails"
+            ? "Rose Quartz Chrome"
+            : "Honey Caramel";
       const cleanHex =
         typeof shadeHex === "string" && /^#[0-9a-fA-F]{6}$/.test(shadeHex)
           ? shadeHex
@@ -446,13 +460,14 @@ Return strictly matching JSON with:
           ? city.trim().slice(0, 80)
           : "Ludhiana, Punjab";
 
-      const systemInstruction = `You are a master celebrity hair colorist, South Asian bridal makeup artist, and salon consultation director.
-Analyze the client's natural skin undertone, eye depth, natural hair color, and features from the selfie carefully.
-Evaluate how well the proposed shade pairs with their real features and produce a luxury, chair-ready consultation formula card.
+      const systemInstruction = `You are a master celebrity hair colorist, South Asian bridal makeup artist, nail director, and salon consultation specialist.
+Analyze the client's photo (skin undertone, hand/nail tone if a hand photo, eye depth, natural hair color, and features) carefully.
+Evaluate how well the proposed shade and finish pair with their real features and produce a luxury, chair-ready consultation formula card.
 Be realistic, honest, and flattering — give a realistic undertoneMatchScore between 78 and 98 based on actual color harmony.
 For Hair Color & Gloss, suggest practical salon formulation notes (developer/toner level, bond repair, sectioning/placement).
 For Bridal Lip & Blush Shade, suggest exact lip liner undertone pairing, blush placement, and prep tips.
-Use realistic luxury salon ticket value estimates appropriate for "${cleanCity}" (e.g., INR ₹ ranges like "₹6,500 – ₹9,500" for Indian cities, or USD "$" ranges for Western cities).`;
+For Luxury Gel Manicure & Nail Art, suggest cuticle prep, builder/BIAB apex strength, chrome/gloss/matte top coat technique, and nail shape pairing.
+Use realistic luxury salon ticket value estimates appropriate for "${cleanCity}" (e.g., INR ₹ ranges like "₹6,500 – ₹9,500" for hair/bridal or "₹1,800 – ₹3,500" for nails in Indian cities, or USD "$" ranges for Western cities).`;
 
       const userPrompt = `Provide a personalized Virtual Chair Consultation Formula for this client selfie.
 
@@ -544,10 +559,13 @@ Return strictly matching JSON with:
             parsed.recommendedService ||
               (mode === "lip"
                 ? "Bridal Soft-Glam Lip & Cheek Consultation"
-                : "Dimensional Gloss + Bond Repair")
+                : mode === "nails"
+                  ? "Russian BIAB Gel Manicure"
+                  : "Dimensional Gloss + Bond Repair")
           ),
           estimatedTicketValue: String(
-            parsed.estimatedTicketValue || "₹5,500 – ₹8,500"
+            parsed.estimatedTicketValue ||
+              (mode === "nails" ? "₹1,800 – ₹3,200" : "₹5,500 – ₹8,500")
           ),
           stylistNotes: String(parsed.stylistNotes || ""),
           lipLinerOrTonerPairing: String(parsed.lipLinerOrTonerPairing || ""),
@@ -563,6 +581,161 @@ Return strictly matching JSON with:
           status === 403
             ? "Gemini API authentication failed. Please check Settings > Secrets."
             : errorObj?.message || "Unable to generate undertone formula right now.",
+      });
+    }
+  });
+
+  // Hairstyle Face-Shape Match & Styling Analysis (free-tier Vision; optional image-gen gated by env)
+  app.post("/api/hairstyle-preview", async (req: Request, res: Response) => {
+    try {
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(500).json({
+          error: "Gemini API key is not configured on the server.",
+        });
+        return;
+      }
+
+      const {
+        clientImage,
+        styleName,
+        styleFamily,
+        styleDescription,
+        salonName,
+        city,
+      } = req.body ?? {};
+
+      const parsedImage = parseDataUrl(clientImage);
+      if (!parsedImage) {
+        res.status(400).json({
+          error: "Please upload a valid client portrait (JPEG, PNG, or WebP).",
+        });
+        return;
+      }
+
+      const cleanStyle =
+        typeof styleName === "string" && styleName.trim()
+          ? styleName.trim().slice(0, 80)
+          : "Soft Curtain Bangs";
+      const cleanFamily =
+        typeof styleFamily === "string" && styleFamily.trim()
+          ? styleFamily.trim().slice(0, 60)
+          : "Face-Framing";
+      const cleanDesc =
+        typeof styleDescription === "string" && styleDescription.trim()
+          ? styleDescription.trim().slice(0, 200)
+          : "";
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "LumiGlow Studio";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+
+      const systemInstruction = `You are a master editorial hairstylist and facial-proportion consultant at "${cleanSalon}" in ${cleanCity}.
+Analyze the client's visible face shape, jawline softness, forehead ratio, cheekbones, hair density, and natural texture from the photo.
+Give a tailored, reassuring Face-Shape Match assessment for the requested hairstyle "${cleanStyle}" (${cleanFamily}).
+Be specific, realistic, and chair-ready. Score matchScore realistically between 78 and 98.`;
+
+      const userPrompt = `Analyze how "${cleanStyle}" (${cleanFamily}${cleanDesc ? ` — ${cleanDesc}` : ""}) will flatter this client's face shape and natural hair.
+
+Return strictly matching JSON with:
+- faceShapeDetected: concise 1-3 word face shape (e.g., "Oval", "Soft Heart", "Round", "Square", "Diamond")
+- matchScore: integer 78..98
+- whyItFlatters: 2 crisp luxury sentences explaining why this cut/style complements their exact proportions
+- stylingTips: array of 3 concise actionable styling steps (max 18 words each)
+- maintenanceAdvice: 1 concise salon trim/maintenance recommendation
+- recommendedProducts: 1 short line naming 2-3 ideal styling products
+- estimatedChairTime: realistic chair time string (e.g., "45 – 70 mins")`;
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: GEMINI_MODEL,
+          system_instruction: systemInstruction,
+          input: [
+            {
+              type: "image",
+              mime_type: parsedImage.mime_type,
+              data: parsedImage.data,
+            },
+            {
+              type: "text",
+              text: userPrompt,
+            },
+          ],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                faceShapeDetected: { type: "string" },
+                matchScore: { type: "integer" },
+                whyItFlatters: { type: "string" },
+                stylingTips: {
+                  type: "array",
+                  items: { type: "string" },
+                },
+                maintenanceAdvice: { type: "string" },
+                recommendedProducts: { type: "string" },
+                estimatedChairTime: { type: "string" },
+              },
+              required: [
+                "faceShapeDetected",
+                "matchScore",
+                "whyItFlatters",
+                "stylingTips",
+                "maintenanceAdvice",
+                "recommendedProducts",
+                "estimatedChairTime",
+              ],
+            },
+          },
+        })
+      );
+
+      const rawText = extractInteractionText(interaction);
+      if (!rawText) {
+        res.status(502).json({
+          error: "Hairstyle analysis returned empty. Please try again.",
+        });
+        return;
+      }
+
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
+      const rawScore = Number(parsed.matchScore);
+      const matchScore = Number.isFinite(rawScore)
+        ? Math.max(72, Math.min(99, Math.round(rawScore)))
+        : 92;
+      const tips = Array.isArray(parsed.stylingTips)
+        ? parsed.stylingTips.map((t) => String(t)).filter(Boolean).slice(0, 4)
+        : [];
+
+      res.json({
+        analysis: {
+          faceShapeDetected: String(parsed.faceShapeDetected || "Oval / Soft Heart"),
+          matchScore,
+          whyItFlatters: String(parsed.whyItFlatters || ""),
+          stylingTips: tips,
+          maintenanceAdvice: String(parsed.maintenanceAdvice || ""),
+          recommendedProducts: String(parsed.recommendedProducts || ""),
+          estimatedChairTime: String(parsed.estimatedChairTime || "45 – 75 mins"),
+        },
+        generatedImage: null,
+        imageGenUsed: false,
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number; message?: string };
+      console.error("Error in /api/hairstyle-preview:", err);
+      const status = typeof errorObj?.status === "number" ? errorObj.status : 500;
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        error:
+          status === 403
+            ? "Gemini API authentication failed. Please check Settings > Secrets."
+            : errorObj?.message || "Unable to analyze hairstyle match right now.",
       });
     }
   });

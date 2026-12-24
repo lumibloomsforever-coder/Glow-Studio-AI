@@ -82,10 +82,40 @@ export function mapServiceToFilter(
   }
 }
 
-export type ConsultMode = 'hair' | 'lip';
-export type ConsultFinish = 'matte' | 'gloss';
-export type HairRegion = 'full-hair' | 'top-tones';
+export type ConsultMode = 'hair' | 'hairstyle' | 'lip' | 'nails';
+export type ConsultFinish = 'matte' | 'gloss' | 'chrome';
+export type HairRegion = 'full-hair' | 'top-tones' | 'ends-gloss';
 export type LipRegion = 'lip-cheek' | 'lip-only';
+
+export type HairstyleContourStyle =
+  | 'curtain-bangs'
+  | 'butterfly-cut'
+  | 'bridal-waves'
+  | 'glass-straight'
+  | 'long-bob'
+  | 'hollywood-curls'
+  | 'bridal-updo'
+  | 'feathered-shoulder';
+
+export interface HairstylePreset {
+  id: string;
+  name: string;
+  family: string;
+  description: string;
+  contourStyle: HairstyleContourStyle;
+  accentHex: string;
+  previewTint: string;
+}
+
+export interface HairstyleAnalysis {
+  faceShapeDetected: string;
+  matchScore: number;
+  whyItFlatters: string;
+  stylingTips: string[];
+  maintenanceAdvice: string;
+  recommendedProducts: string;
+  estimatedChairTime: string;
+}
 
 export interface ConsultShade {
   id: string;

@@ -77,7 +77,13 @@ export const isSupabaseConfigured: boolean =
   cleanSupabaseUrl.length > 0 && supabasePublicKey.length > 0;
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(cleanSupabaseUrl, supabasePublicKey)
+  ? createClient(cleanSupabaseUrl, supabasePublicKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
   : null;
 
 export interface SupabaseLookbookRow {

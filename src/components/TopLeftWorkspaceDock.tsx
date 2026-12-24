@@ -107,9 +107,9 @@ export const TopLeftWorkspaceDock: React.FC<TopLeftWorkspaceDockProps> = ({
   const resumeTarget: WorkspaceView = lastWork?.view ?? 'studio';
   const resumeLabel = lastWork?.label ?? 'Before & After Studio';
 
-  // Mobile / Compact Strip
+  // Tablet / Medium Compact Strip (hidden on <768px phones since all items live in the Tools drawer)
   const mobileBar = (
-    <div className="lg:hidden border-b border-[#B2969B]/50 bg-[#E3D2C4]/35 px-4 py-2.5">
+    <div className="hidden md:block lg:hidden border-b border-[#B2969B]/50 bg-[#E3D2C4]/35 px-4 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"

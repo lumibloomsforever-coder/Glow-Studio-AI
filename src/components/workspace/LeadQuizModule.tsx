@@ -300,13 +300,13 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
                     setQuizType('bridal');
                     setGoals([]);
                   }}
-                  className={`rounded-[22px] border-2 p-6 text-left transition-all cursor-pointer ${
+                  className={`rounded-[22px] border-2 p-4 sm:p-6 text-left transition-all cursor-pointer ${
                     quizType === 'bridal'
                       ? 'border-[#C88F98] bg-[#F6EFEA] shadow-[0_10px_24px_rgba(200,143,152,0.28)]'
                       : 'border-[#B2969B]/60 bg-[#F6EFEA]/65 hover:border-[#C88F98]'
                   }`}
                 >
-                  <p className="font-script text-[30px] leading-none text-[#3D2C30]">
+                  <p className="font-script text-[28px] sm:text-[30px] leading-none text-[#3D2C30]">
                     Bridal &amp; Glam
                   </p>
                   <p className="mt-2 text-[13px] text-[#634B50]">
@@ -319,13 +319,13 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
                     setQuizType('hair');
                     setGoals([]);
                   }}
-                  className={`rounded-[22px] border-2 p-6 text-left transition-all cursor-pointer ${
+                  className={`rounded-[22px] border-2 p-4 sm:p-6 text-left transition-all cursor-pointer ${
                     quizType === 'hair'
                       ? 'border-[#C88F98] bg-[#F6EFEA] shadow-[0_10px_24px_rgba(200,143,152,0.28)]'
                       : 'border-[#B2969B]/60 bg-[#F6EFEA]/65 hover:border-[#C88F98]'
                   }`}
                 >
-                  <p className="font-script text-[30px] leading-none text-[#3D2C30]">
+                  <p className="font-script text-[28px] sm:text-[30px] leading-none text-[#3D2C30]">
                     Hair Color &amp; Ritual
                   </p>
                   <p className="mt-2 text-[13px] text-[#634B50]">
@@ -496,7 +496,7 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
           {/* Step 4: AI Package Recommendation + Lead Capture */}
           {step === 4 && recommendation && (
             <div className="space-y-6">
-              <div className="vintage-double-frame rounded-[22px] bg-[#F6EFEA] p-6">
+              <div className="vintage-double-frame rounded-[22px] bg-[#F6EFEA] p-4 sm:p-6">
                 <p className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#C88F98]">
                   Your Tailored Match · {leadBranch}
                 </p>
@@ -673,15 +673,15 @@ export const LeadQuizModule: React.FC<LeadQuizModuleProps> = ({
                     )}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#B2969B]/45 pt-3">
-                    <span className="text-[12px] font-semibold text-[#634B50]">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#B2969B]/45 pt-3">
+                    <span className="text-[12px] font-semibold text-[#634B50] break-all">
                       {lead.whatsappNumber}
                     </span>
                     <a
                       href={buildWhatsAppChatUrl(lead, brandProfile.salonName)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#C88F98] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-white hover:bg-[#B37781] transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#C88F98] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-white hover:bg-[#B37781] transition-colors shrink-0"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       Chat on WhatsApp

@@ -6,6 +6,7 @@ import type {
   ConsultMode,
   EmptyChairCampaign,
   GoogleReviewResult,
+  HairstyleAnalysis,
   MarginBundle,
   QuizRecommendation,
   ServiceCategory,
@@ -336,27 +337,86 @@ export function buildFallbackConsultFormula(params: {
   finish: ConsultFinish;
 }): ConsultFormula {
   const { city, mode, shadeName, finish } = params;
-  const finishLabel = finish === 'gloss' ? 'Glass Shine' : 'Matte Velvet';
-  const isLip = mode === 'lip';
+  const finishLabel =
+    finish === 'chrome'
+      ? 'Chrome Pearl'
+      : finish === 'gloss'
+        ? 'Glass Shine'
+        : 'Matte Velvet';
+  const isDelhiOrMumbai =
+    city.toLowerCase().includes('delhi') || city.toLowerCase().includes('mumbai');
+
+  if (mode === 'nails') {
+    return {
+      undertoneMatchScore: 95,
+      undertoneMatchLabel: `95% Match — ${shadeName} (${finishLabel})`,
+      detectedUndertone: 'Warm-Neutral',
+      recommendedService: `Russian BIAB Gel Manicure · ${finishLabel}`,
+      estimatedTicketValue: isDelhiOrMumbai ? '₹2,200 – ₹3,800' : '₹1,600 – ₹2,800',
+      stylistNotes: `Prep cuticle plate cleanly, apply a sheer builder base for crisp apex strength, and layer two ultra-thin coats of ${shadeName}. Seal with a ${finishLabel.toLowerCase()} top coat and cure 60s under LED.`,
+      lipLinerOrTonerPairing:
+        finish === 'chrome'
+          ? 'Buff fine white-pearl mirror powder over non-wipe top coat before final double seal.'
+          : 'Pair with warm champagne cuticle oil and matching almond tip shaping.',
+      maintenanceAdvice:
+        'Apply nourishing cuticle oil nightly and wear gloves during water-heavy tasks for 3–4 weeks of chip-free wear.',
+    };
+  }
+
+  if (mode === 'lip') {
+    return {
+      undertoneMatchScore: 93,
+      undertoneMatchLabel: `93% Match — ${shadeName} (${finishLabel})`,
+      detectedUndertone: 'Warm-Neutral',
+      recommendedService: 'Bridal Soft-Glam Lip & Cheek Consultation',
+      estimatedTicketValue: isDelhiOrMumbai ? '₹6,500 – ₹10,500' : '₹5,000 – ₹8,500',
+      stylistNotes: `Prep lips with hydrating balm 10 minutes prior, blot gently, and feather ${shadeName} slightly toward the center for a plush, photo-friendly ${finishLabel.toLowerCase()} finish that holds across indoor and daylight settings.`,
+      lipLinerOrTonerPairing:
+        'Pair with a soft rose-brown neutral lip liner softly diffused at the cupid’s bow.',
+      maintenanceAdvice:
+        'Carry a tinted balm with similar undertone for effortless touch-ups between functions.',
+    };
+  }
 
   return {
     undertoneMatchScore: 93,
     undertoneMatchLabel: `93% Match — ${shadeName} (${finishLabel})`,
     detectedUndertone: 'Warm-Neutral',
-    recommendedService: isLip
-      ? 'Bridal Soft-Glam Lip & Cheek Consultation'
-      : 'Dimensional Gloss + Bond Repair Ritual',
-    estimatedTicketValue: city.toLowerCase().includes('delhi') || city.toLowerCase().includes('mumbai')
-      ? '₹6,500 – ₹10,500'
-      : '₹5,000 – ₹8,500',
-    stylistNotes: isLip
-      ? `Prep lips with hydrating balm 10 minutes prior, blot gently, and feather ${shadeName} slightly toward the center for a plush, photo-friendly ${finishLabel.toLowerCase()} finish that holds across indoor and daylight settings.`
-      : `Formulate ${shadeName} as a demi-permanent glaze with bond-building protection to enhance shine without harsh lift. Maintain soft depth at the root area for effortless grow-out.`,
-    lipLinerOrTonerPairing: isLip
-      ? 'Pair with a soft rose-brown neutral lip liner softly diffused at the cupid’s bow.'
-      : 'Pair with a balanced warm-neutral demi toner at level 7–8 for zero brassiness.',
-    maintenanceAdvice: isLip
-      ? 'Carry a tinted balm with similar undertone for effortless touch-ups between functions.'
-      : 'Use sulfate-free color-safe shampoo and cool-water rinses to keep gloss luminosity lasting 6–8 weeks.',
+    recommendedService:
+      mode === 'hairstyle'
+        ? 'Signature Cut, Blowout & Gloss Ritual'
+        : 'Dimensional Gloss + Bond Repair Ritual',
+    estimatedTicketValue: isDelhiOrMumbai ? '₹6,500 – ₹10,500' : '₹5,000 – ₹8,500',
+    stylistNotes: `Formulate ${shadeName} as a demi-permanent glaze with bond-building protection to enhance shine without harsh lift. Maintain soft depth at the root area for effortless grow-out.`,
+    lipLinerOrTonerPairing:
+      'Pair with a balanced warm-neutral demi toner at level 7–8 for zero brassiness.',
+    maintenanceAdvice:
+      'Use sulfate-free color-safe shampoo and cool-water rinses to keep gloss luminosity lasting 6–8 weeks.',
   };
 }
+
+export function buildFallbackHairstyleAnalysis(params: {
+  presetName: string;
+  family: string;
+  city: string;
+}): HairstyleAnalysis {
+  const { presetName, family } = params;
+  return {
+    faceShapeDetected: 'Oval / Soft Heart',
+    matchScore: 94,
+    whyItFlatters: `${presetName} creates balanced vertical framing and soft cheekbone lift, working harmoniously with your natural proportions while adding editorial ${family.toLowerCase()} movement.`,
+    stylingTips: [
+      'Blow-dry the front framing sections away from the face with a medium round brush.',
+      'Lock in bounce with a cool-shot pass and lightweight humidity-shielding shine mist.',
+      'Finish mid-lengths with one drop of camellia oil for mirror-soft separation.',
+    ],
+    maintenanceAdvice:
+      'Schedule a light framing trim every 6–8 weeks to keep layers feather-soft and balanced.',
+    recommendedProducts:
+      'Volumizing root mist, heat-protectant silk serum & flexible bridal finish spray',
+    estimatedChairTime: presetName.toLowerCase().includes('updo') || presetName.toLowerCase().includes('bridal')
+      ? '60 – 90 mins'
+      : '45 – 75 mins',
+  };
+}
+

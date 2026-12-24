@@ -236,9 +236,9 @@ export const GoogleReviewAutopilot: React.FC<GoogleReviewAutopilotProps> = ({
 
       {result && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7 space-y-5">
-            <article className="rounded-[22px] border border-[#B2969B] bg-[#F6EFEA] p-6">
-              <div className="flex items-center justify-between gap-2 border-b border-[#B2969B]/45 pb-3">
+          <div className="lg:col-span-7 min-w-0 space-y-5">
+            <article className="rounded-[22px] border border-[#B2969B] bg-[#F6EFEA] p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#B2969B]/45 pb-3">
                 <div className="flex items-center gap-2">
                   <MessageSquareQuote className="h-4 w-4 text-[#C88F98]" />
                   <h3 className="font-script text-[28px] leading-none text-[#3D2C30]">
@@ -268,7 +268,7 @@ export const GoogleReviewAutopilot: React.FC<GoogleReviewAutopilotProps> = ({
               </p>
             </article>
 
-            <article className="rounded-[22px] border border-[#B2969B] bg-[#E3D2C4]/35 p-6">
+            <article className="rounded-[22px] border border-[#B2969B] bg-[#E3D2C4]/35 p-4 sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-[12px] font-bold tracking-[0.08em] uppercase text-[#3D2C30]">
                   Short Alternate Reply
@@ -297,7 +297,7 @@ export const GoogleReviewAutopilot: React.FC<GoogleReviewAutopilotProps> = ({
             </article>
           </div>
 
-          <article className="lg:col-span-5 rounded-[22px] border border-[#B2969B] bg-[#DEC6CE]/55 p-6 flex flex-col justify-between">
+          <article className="lg:col-span-5 min-w-0 rounded-[22px] border border-[#B2969B] bg-[#DEC6CE]/55 p-4 sm:p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2 text-[#C88F98]">
                 <Globe className="h-4 w-4" />
