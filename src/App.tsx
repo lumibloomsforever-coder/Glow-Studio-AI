@@ -14,7 +14,12 @@ import { TransformationStudio } from './components/TransformationStudio';
 import { LookbookSection } from './components/LookbookSection';
 import { OperatingSystemLayout } from './components/OperatingSystemLayout';
 import { SalonMemberPass } from './components/SalonMemberPass';
-import { WelcomeReveal } from './components/WelcomeReveal';
+import { LuxuryTransitionLoader } from './components/LuxuryTransitionLoader';
+import {
+  createSectionTransition,
+  createWelcomeTransition,
+  type TransitionConfig,
+} from './data/transitions';
 import { GreetingBanner } from './components/GreetingBanner';
 import { SavedProjectsVaultDrawer } from './components/SavedProjectsVaultDrawer';
 import {
@@ -189,7 +194,9 @@ function loadLocalLeads(): SalonLead[] {
 export default function App() {
   const [authUser, setAuthUser] = useState<SalonAuthUser | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(Boolean(supabase));
-  const [welcomeName, setWelcomeName] = useState<string | null>(null);
+  const [transitionConfig, setTransitionConfig] = useState<TransitionConfig | null>(
+    null
+  );
 
   const [appMode, setAppMode] = useState<AppMode>('marketing');
   const [marketingPage, setMarketingPage] = useState<MarketingPage>('home');
@@ -257,7 +264,7 @@ export default function App() {
       if (!active) return;
       if (event === 'SIGNED_OUT') {
         setAuthUser(null);
-        setWelcomeName(null);
+        setTransitionConfig(null);
         return;
       }
       if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
@@ -375,36 +382,52 @@ export default function App() {
     []
   );
 
-  const openWorkspace = useCallback((view: WorkspaceView = 'overview') => {
-    setAppMode('workspace');
-    setWorkspaceView(view);
-    if (view !== 'overview') {
-      const record: LastWorkRecord = {
-        view,
-        label: WORKSPACE_VIEW_LABELS[view],
-        updatedAt: new Date().toISOString(),
-      };
-      setLastWork(record);
-      try {
-        localStorage.setItem(LAST_WORK_STORAGE_KEY, JSON.stringify(record));
-      } catch {
-        // Ignore storage quota issues
+  const openWorkspace = useCallback(
+    (view: WorkspaceView = 'overview') => {
+      const shouldTransition = appMode !== 'workspace' || workspaceView !== view;
+      setAppMode('workspace');
+      setWorkspaceView(view);
+      if (shouldTransition) {
+        setTransitionConfig(createSectionTransition(view));
       }
-    }
-    if (view === 'my-lookbook') {
-      setMetrics((prev) => ({ ...prev, lookbookViews: prev.lookbookViews + 1 }));
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+      if (view !== 'overview') {
+        const record: LastWorkRecord = {
+          view,
+          label: WORKSPACE_VIEW_LABELS[view],
+          updatedAt: new Date().toISOString(),
+        };
+        setLastWork(record);
+        try {
+          localStorage.setItem(LAST_WORK_STORAGE_KEY, JSON.stringify(record));
+        } catch {
+          // Ignore storage quota issues
+        }
+      }
+      if (view === 'my-lookbook') {
+        setMetrics((prev) => ({ ...prev, lookbookViews: prev.lookbookViews + 1 }));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [appMode, workspaceView]
+  );
 
-  const openMarketingPage = useCallback((page: MarketingPage) => {
-    setAppMode('marketing');
-    setMarketingPage(page);
-    if (page === 'lookbook') {
-      setMetrics((prev) => ({ ...prev, lookbookViews: prev.lookbookViews + 1 }));
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const openMarketingPage = useCallback(
+    (page: MarketingPage) => {
+      const shouldTransition =
+        page === 'lookbook' &&
+        (appMode !== 'marketing' || marketingPage !== 'lookbook');
+      setAppMode('marketing');
+      setMarketingPage(page);
+      if (shouldTransition) {
+        setTransitionConfig(createSectionTransition('public-lookbook'));
+      }
+      if (page === 'lookbook') {
+        setMetrics((prev) => ({ ...prev, lookbookViews: prev.lookbookViews + 1 }));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [appMode, marketingPage]
+  );
 
   const handleSaveToLookbook = useCallback(
     (entry: LookbookEntry) => {
@@ -482,7 +505,7 @@ export default function App() {
     if (!user.isGuest && user.salonName) {
       setBrandProfile((prev) => ({ ...prev, salonName: user.salonName }));
     }
-    setWelcomeName(user.firstName);
+    setTransitionConfig(createWelcomeTransition(user.firstName));
     setAppMode('workspace');
     setWorkspaceView('overview');
     window.scrollTo({ top: 0 });
@@ -490,7 +513,7 @@ export default function App() {
 
   const handleGuestAccess = useCallback(() => {
     setAuthUser(GUEST_AUTH_USER);
-    setWelcomeName(GUEST_AUTH_USER.firstName);
+    setTransitionConfig(createWelcomeTransition(GUEST_AUTH_USER.firstName));
     setAppMode('marketing');
     setMarketingPage('home');
     window.scrollTo({ top: 0 });
@@ -499,13 +522,13 @@ export default function App() {
   const handleSignOut = useCallback(async () => {
     await signOutSalonMember();
     setAuthUser(null);
-    setWelcomeName(null);
+    setTransitionConfig(null);
     setToast(null);
     window.scrollTo({ top: 0 });
   }, []);
 
-  const handleWelcomeComplete = useCallback(() => {
-    setWelcomeName(null);
+  const handleTransitionComplete = useCallback(() => {
+    setTransitionConfig(null);
   }, []);
 
   const handleCopilotNavigate = useCallback(
@@ -552,10 +575,10 @@ export default function App() {
   if (appMode === 'workspace') {
     return (
       <>
-        {welcomeName && (
-          <WelcomeReveal
-            firstName={welcomeName}
-            onComplete={handleWelcomeComplete}
+        {transitionConfig && (
+          <LuxuryTransitionLoader
+            config={transitionConfig}
+            onComplete={handleTransitionComplete}
           />
         )}
 
@@ -726,10 +749,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F6EFEA] text-[#3D2C30]">
-      {welcomeName && (
-        <WelcomeReveal
-          firstName={welcomeName}
-          onComplete={handleWelcomeComplete}
+      {transitionConfig && (
+        <LuxuryTransitionLoader
+          config={transitionConfig}
+          onComplete={handleTransitionComplete}
         />
       )}
 
