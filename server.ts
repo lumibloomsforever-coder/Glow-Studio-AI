@@ -1466,6 +1466,155 @@ Return strictly matching JSON with:
     }
   });
 
+  // 7) LumiGlow AI Copilot Concierge
+  app.post("/api/copilot", async (req: Request, res: Response) => {
+    try {
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(500).json({
+          error:
+            "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in Settings > Secrets.",
+        });
+        return;
+      }
+
+      const { message, history, salonName, city, brandTone } = req.body ?? {};
+      const cleanMessage =
+        typeof message === "string" ? message.trim().slice(0, 1000) : "";
+      if (!cleanMessage) {
+        res.status(400).json({ error: "Please enter a question for the Copilot." });
+        return;
+      }
+
+      const cleanSalon =
+        typeof salonName === "string" && salonName.trim()
+          ? salonName.trim().slice(0, 80)
+          : "Our Salon";
+      const cleanCity =
+        typeof city === "string" && city.trim()
+          ? city.trim().slice(0, 80)
+          : "Ludhiana, Punjab";
+      const cleanTone =
+        typeof brandTone === "string" && allowedTones.has(brandTone)
+          ? brandTone
+          : "Luxury & Editorial";
+
+      const recentHistory = Array.isArray(history)
+        ? history
+            .slice(-6)
+            .map((h) => {
+              const obj = (h ?? {}) as { role?: string; text?: string };
+              return `${obj.role === "user" ? "Owner" : "Copilot"}: ${String(
+                obj.text || ""
+              ).slice(0, 350)}`;
+            })
+            .join("\n")
+        : "";
+
+      const allowedTargets = [
+        "overview",
+        "studio",
+        "virtual-chair",
+        "empty-chair",
+        "google-review",
+        "lead-quiz",
+        "leaderboard",
+        "competitor-radar",
+        "margin-simulator",
+        "my-lookbook",
+        "settings",
+        "public-lookbook",
+      ];
+
+      const interaction = await withRetry(() =>
+        ai.interactions.create({
+          model: GEMINI_MODEL,
+          system_instruction: `You are the LumiGlow AI Copilot — a warm, sharp, luxury salon growth concierge inside the LumiGlow AI operating system.
+Always tailor your marketing advice, WhatsApp promos, captions, pricing guidance, and slow-day campaigns directly to "${cleanSalon}" in "${cleanCity}" using a "${cleanTone}" tone.
+Keep replies concise (2–5 crisp sentences, or a ready-to-paste short WhatsApp message when asked).
+Also suggest 1 to 2 helpful navigation buttons using ONLY these exact target values:
+- overview ("Open Executive Home")
+- studio ("Open Before & After Studio")
+- virtual-chair ("Open Virtual Chair Preview")
+- empty-chair ("Open Empty-Chair Promos")
+- google-review ("Open Google Review Replies")
+- lead-quiz ("Open Bridal Lead Quiz")
+- leaderboard ("Open Team Leaderboard")
+- competitor-radar ("Open Competitor Radar")
+- margin-simulator ("Open Margin Simulator")
+- my-lookbook ("Open My Saved Lookbook")
+- settings ("Open Salon Brand Settings")
+- public-lookbook ("View Public Lookbook")`,
+          input: [
+            {
+              type: "text",
+              text: `${recentHistory ? `Recent chat:\n${recentHistory}\n\n` : ""}Owner asks: "${cleanMessage}"
+
+Return strictly matching JSON with:
+- reply: concise helpful answer tailored to ${cleanSalon} in ${cleanCity}
+- actions: array of 1 to 2 objects ({ label, target }) where target is strictly one of [${allowedTargets.join(", ")}]`,
+            },
+          ],
+          store: false,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                reply: { type: "string" },
+                actions: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      label: { type: "string" },
+                      target: { type: "string" },
+                    },
+                    required: ["label", "target"],
+                  },
+                },
+              },
+              required: ["reply", "actions"],
+            },
+          },
+        })
+      );
+
+      const rawText = extractInteractionText(interaction);
+      if (!rawText) {
+        res.status(502).json({ error: "Empty AI response. Please try again." });
+        return;
+      }
+
+      const parsed = safeParseGeminiJson<Record<string, unknown>>(rawText);
+      const validSet = new Set(allowedTargets);
+      const actions = Array.isArray(parsed.actions)
+        ? parsed.actions
+            .map((item) => {
+              const obj = (item ?? {}) as Record<string, unknown>;
+              return {
+                label: String(obj.label || "").trim().slice(0, 40),
+                target: String(obj.target || "").trim(),
+              };
+            })
+            .filter((a) => a.label && validSet.has(a.target))
+            .slice(0, 2)
+        : [];
+
+      res.json({
+        reply: String(parsed.reply || "").trim(),
+        actions,
+      });
+    } catch (err: unknown) {
+      const errorObj = err as { status?: number };
+      console.error("Error in /api/copilot:", err);
+      res.status(errorObj?.status === 403 ? 403 : 500).json({
+        error: "Unable to reach the LumiGlow AI Copilot right now.",
+      });
+    }
+  });
+
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -1484,7 +1633,7 @@ Return strictly matching JSON with:
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`GlowStudio AI server listening on http://localhost:${PORT}`);
+    console.log(`LumiGlow AI server listening on http://localhost:${PORT}`);
   });
 }
 

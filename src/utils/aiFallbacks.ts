@@ -297,7 +297,7 @@ export function buildFallbackTransformAnalysis(params: {
       '#SalonReels',
       '#BridalGlowUp',
       '#ClientLookbook',
-      '#GlowStudio',
+      '#LumiGlow',
       '#BookYourChair',
     ],
     whatsappPromo: `Fresh transformation from the chair at ${salonName} (${cityShort})! Swipe our latest ${serviceCategory} result${

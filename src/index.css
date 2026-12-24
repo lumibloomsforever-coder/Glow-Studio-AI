@@ -135,3 +135,108 @@ input[type="range"].blush-range::-moz-range-thumb {
 ::-webkit-scrollbar-thumb:hover {
   background: #C88F98;
 }
+
+/* Luxury Entry & Rotating Punchline Animations */
+@keyframes welcomeCurtainIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+}
+
+@keyframes welcomeTextRise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(1.02);
+  }
+}
+
+@keyframes shimmerLine {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  65% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes punchlineFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-welcome-curtain {
+  animation: welcomeCurtainIn 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-welcome-text {
+  animation: welcomeTextRise 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-shimmer-line {
+  transform-origin: center;
+  animation: shimmerLine 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4.8s ease-in-out infinite;
+}
+
+.animate-float-gentle-delay {
+  animation: floatGentle 5.4s ease-in-out 0.9s infinite;
+}
+
+.animate-float-gentle-slow {
+  animation: floatGentle 6s ease-in-out 1.6s infinite;
+}
+
+.animate-punchline {
+  animation: punchlineFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+

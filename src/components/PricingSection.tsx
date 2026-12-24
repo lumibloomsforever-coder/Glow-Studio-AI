@@ -114,7 +114,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({
 
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
-                  GlowStudio AI Plan
+                  LumiGlow AI Plan
                 </p>
                 <h3 className="mt-1 font-script text-[36px] leading-none text-[#3D2C30]">
                   {tier.name}

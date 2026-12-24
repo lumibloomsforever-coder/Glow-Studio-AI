@@ -13,6 +13,18 @@ import { PricingSection } from './components/PricingSection';
 import { TransformationStudio } from './components/TransformationStudio';
 import { LookbookSection } from './components/LookbookSection';
 import { OperatingSystemLayout } from './components/OperatingSystemLayout';
+import { SalonMemberPass } from './components/SalonMemberPass';
+import { WelcomeReveal } from './components/WelcomeReveal';
+import { GreetingBanner } from './components/GreetingBanner';
+import { SavedProjectsVaultDrawer } from './components/SavedProjectsVaultDrawer';
+import {
+  TopLeftWorkspaceDock,
+  type LastWorkRecord,
+} from './components/TopLeftWorkspaceDock';
+import {
+  LumiGlowCopilot,
+  type CopilotNavTarget,
+} from './components/LumiGlowCopilot';
 import { DashboardHome } from './components/workspace/DashboardHome';
 import { EmptyChairCampaigns } from './components/workspace/EmptyChairCampaigns';
 import { GoogleReviewAutopilot } from './components/workspace/GoogleReviewAutopilot';
@@ -24,10 +36,15 @@ import { MyPublicLookbook } from './components/workspace/MyPublicLookbook';
 import { BrandSettings } from './components/workspace/BrandSettings';
 import { SEED_LOOKBOOK } from './data/samples';
 import {
+  supabase,
   isSupabaseConfigured,
   fetchLookbookEntries,
   deleteLookbookEntryFromSupabase,
   fetchSalonLeads,
+  mapSupabaseUser,
+  signOutSalonMember,
+  GUEST_AUTH_USER,
+  type SalonAuthUser,
 } from './lib/supabase';
 import type {
   AppMode,
@@ -41,6 +58,46 @@ import type {
 const BRAND_STORAGE_KEY = 'glowstudio_brand_profile_v2';
 const METRICS_STORAGE_KEY = 'glowstudio_workspace_metrics_v1';
 const LEADS_STORAGE_KEY = 'glowstudio_salon_leads_v1';
+const LAST_WORK_STORAGE_KEY = 'lumiglow_last_work_v1';
+
+const WORKSPACE_VIEW_LABELS: Record<WorkspaceView, string> = {
+  overview: 'Executive Home',
+  studio: 'Before & After Studio',
+  'virtual-chair': 'Virtual Chair Preview',
+  'empty-chair': 'Empty-Chair Promos',
+  'google-review': 'Google Review Replies',
+  'lead-quiz': 'Bridal Lead Quiz',
+  leaderboard: 'Team Leaderboard',
+  'competitor-radar': 'Competitor Radar',
+  'margin-simulator': 'Profit Calculator',
+  'my-lookbook': 'Saved Lookbook',
+  settings: 'Brand & Branches',
+};
+
+function loadLastWork(): LastWorkRecord | null {
+  try {
+    const raw = localStorage.getItem(LAST_WORK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LastWorkRecord>;
+    if (
+      typeof parsed.view === 'string' &&
+      parsed.view in WORKSPACE_VIEW_LABELS &&
+      typeof parsed.label === 'string'
+    ) {
+      return {
+        view: parsed.view as WorkspaceView,
+        label: parsed.label,
+        updatedAt:
+          typeof parsed.updatedAt === 'string'
+            ? parsed.updatedAt
+            : new Date().toISOString(),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 const DEFAULT_BRANCHES = ['Sarabha Nagar Flagship', 'Model Town Studio'];
 const DEFAULT_STYLISTS = ['Rhea Kaur', 'Simran Gill', 'Meera Kapoor'];
@@ -130,10 +187,16 @@ function loadLocalLeads(): SalonLead[] {
 }
 
 export default function App() {
+  const [authUser, setAuthUser] = useState<SalonAuthUser | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(Boolean(supabase));
+  const [welcomeName, setWelcomeName] = useState<string | null>(null);
+
   const [appMode, setAppMode] = useState<AppMode>('marketing');
   const [marketingPage, setMarketingPage] = useState<MarketingPage>('home');
   const [workspaceView, setWorkspaceView] = useState<WorkspaceView>('overview');
   const [selectedBranch, setSelectedBranch] = useState<string>('All Branches');
+  const [lastWork, setLastWork] = useState<LastWorkRecord | null>(() => loadLastWork());
+  const [vaultOpen, setVaultOpen] = useState<boolean>(false);
 
   const [brandProfile, setBrandProfile] = useState<SalonBrandProfile>(() =>
     loadBrandProfile()
@@ -158,6 +221,58 @@ export default function App() {
     ctaLabel: string;
     onCta: () => void;
   } | null>(null);
+
+  // Restore existing Supabase session so returning signed-in members auto-enter
+  useEffect(() => {
+    if (!supabase) {
+      setAuthChecking(false);
+      return;
+    }
+
+    let active = true;
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        const mapped = mapSupabaseUser(data.session?.user ?? null);
+        if (mapped) {
+          setAuthUser(mapped);
+          setAppMode('workspace');
+          if (mapped.salonName) {
+            setBrandProfile((prev) => ({
+              ...prev,
+              salonName: mapped.salonName,
+            }));
+          }
+        }
+      })
+      .catch(() => {
+        // Stay on entry screen if session check fails
+      })
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'SIGNED_OUT') {
+        setAuthUser(null);
+        setWelcomeName(null);
+        return;
+      }
+      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        const mapped = mapSupabaseUser(session?.user ?? null);
+        if (mapped) {
+          setAuthUser(mapped);
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -263,6 +378,19 @@ export default function App() {
   const openWorkspace = useCallback((view: WorkspaceView = 'overview') => {
     setAppMode('workspace');
     setWorkspaceView(view);
+    if (view !== 'overview') {
+      const record: LastWorkRecord = {
+        view,
+        label: WORKSPACE_VIEW_LABELS[view],
+        updatedAt: new Date().toISOString(),
+      };
+      setLastWork(record);
+      try {
+        localStorage.setItem(LAST_WORK_STORAGE_KEY, JSON.stringify(record));
+      } catch {
+        // Ignore storage quota issues
+      }
+    }
     if (view === 'my-lookbook') {
       setMetrics((prev) => ({ ...prev, lookbookViews: prev.lookbookViews + 1 }));
     }
@@ -349,24 +477,105 @@ export default function App() {
     }));
   }, []);
 
+  const handleAuthenticated = useCallback((user: SalonAuthUser) => {
+    setAuthUser(user);
+    if (!user.isGuest && user.salonName) {
+      setBrandProfile((prev) => ({ ...prev, salonName: user.salonName }));
+    }
+    setWelcomeName(user.firstName);
+    setAppMode('workspace');
+    setWorkspaceView('overview');
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const handleGuestAccess = useCallback(() => {
+    setAuthUser(GUEST_AUTH_USER);
+    setWelcomeName(GUEST_AUTH_USER.firstName);
+    setAppMode('marketing');
+    setMarketingPage('home');
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    await signOutSalonMember();
+    setAuthUser(null);
+    setWelcomeName(null);
+    setToast(null);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const handleWelcomeComplete = useCallback(() => {
+    setWelcomeName(null);
+  }, []);
+
+  const handleCopilotNavigate = useCallback(
+    (target: CopilotNavTarget) => {
+      if (target === 'public-lookbook') {
+        openMarketingPage('lookbook');
+      } else {
+        openWorkspace(target);
+      }
+    },
+    [openMarketingPage, openWorkspace]
+  );
+
   const allPublicEntries = [...savedEntries, ...attributedSeeds];
   const hasCreatedCard = savedEntries.length > 0 || metrics.kitsGenerated > 0;
+  const vaultEntries = savedEntries.length > 0 ? savedEntries : attributedSeeds;
+  const vaultCount = vaultEntries.length + leads.length;
+
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F6EFEA] px-6 text-center">
+        <p className="font-script text-[44px] leading-none text-[#3D2C30]">
+          LumiGlow AI
+        </p>
+        <p className="mt-2 text-[11px] font-bold tracking-[0.16em] uppercase text-[#C88F98]">
+          Luxury Salon Growth &amp; Marketing OS
+        </p>
+        <p className="mt-3 text-[12px] font-semibold tracking-[0.16em] uppercase text-[#B2969B]">
+          Opening your studio...
+        </p>
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <SalonMemberPass
+        onAuthenticated={handleAuthenticated}
+        onGuestAccess={handleGuestAccess}
+      />
+    );
+  }
 
   if (appMode === 'workspace') {
     return (
       <>
+        {welcomeName && (
+          <WelcomeReveal
+            firstName={welcomeName}
+            onComplete={handleWelcomeComplete}
+          />
+        )}
+
         <OperatingSystemLayout
+          user={authUser}
           activeView={workspaceView}
           brandProfile={brandProfile}
           selectedBranch={selectedBranch}
           savedCount={filteredSavedEntries.length}
           leadsCount={filteredLeads.length}
+          vaultCount={vaultCount}
+          lastWork={lastWork}
           hasBrandSaved={hasBrandSaved}
           hasCreatedCard={hasCreatedCard}
           onBranchChange={setSelectedBranch}
           onSelectView={openWorkspace}
           onOpenPublicLookbook={() => openMarketingPage('lookbook')}
+          onOpenVault={() => setVaultOpen(true)}
           onSwitchToMarketing={() => openMarketingPage('home')}
+          onSignOut={handleSignOut}
         >
           {workspaceView === 'overview' && (
             <DashboardHome
@@ -470,7 +679,7 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-20 lg:bottom-5 right-5 z-50 flex items-center gap-4 rounded-full border border-[#DEC6CE] bg-[#3D2C30] px-5 py-3 text-[#F6EFEA] shadow-[0_18px_48px_rgba(61,44,48,0.3)]"
+            className="fixed bottom-20 lg:bottom-5 left-5 z-50 flex items-center gap-4 rounded-full border border-[#DEC6CE] bg-[#3D2C30] px-5 py-3 text-[#F6EFEA] shadow-[0_18px_48px_rgba(61,44,48,0.3)]"
           >
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C88F98] text-white">
               <Check className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -495,25 +704,65 @@ export default function App() {
             </button>
           </div>
         )}
+
+        <SavedProjectsVaultDrawer
+          open={vaultOpen}
+          onClose={() => setVaultOpen(false)}
+          lookbookEntries={vaultEntries}
+          leads={leads}
+          onOpenLookbookView={() => openWorkspace('my-lookbook')}
+          onOpenLeadQuiz={() => openWorkspace('lead-quiz')}
+          onOpenStudio={() => openWorkspace('studio')}
+        />
+
+        <LumiGlowCopilot
+          brandProfile={brandProfile}
+          userFirstName={authUser.firstName}
+          onNavigate={handleCopilotNavigate}
+        />
       </>
     );
   }
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F6EFEA] text-[#3D2C30]">
+      {welcomeName && (
+        <WelcomeReveal
+          firstName={welcomeName}
+          onComplete={handleWelcomeComplete}
+        />
+      )}
+
       <Navbar
+        user={authUser}
         activePage={marketingPage}
         onSelectPage={openMarketingPage}
         onOpenStudio={() => openWorkspace('overview')}
+        onOpenSettings={() => openWorkspace('settings')}
+        onSignOut={handleSignOut}
       />
 
-      <main>
-        {marketingPage === 'home' && (
-          <>
-            <HeroSection
-              onLaunchStudio={() => openWorkspace('studio')}
-              onExploreLookbook={() => openMarketingPage('lookbook')}
-            />
+      <GreetingBanner firstName={authUser.firstName} />
+
+      {/* Top-Left Expanded Profile Dock (Main Page Entry) */}
+      <div className="flex flex-col lg:flex-row min-w-0">
+        <TopLeftWorkspaceDock
+          activeView={undefined}
+          lastWork={lastWork}
+          vaultCount={vaultCount}
+          onNavigateView={openWorkspace}
+          onOpenPublicLookbook={() => openMarketingPage('lookbook')}
+          onOpenVault={() => setVaultOpen(true)}
+        />
+
+        <div className="min-w-0 flex-1">
+          <main>
+            {marketingPage === 'home' && (
+              <>
+                <HeroSection
+                  onLaunchStudio={() => openWorkspace('studio')}
+                  onTryChairPreview={() => openWorkspace('virtual-chair')}
+                />
             <EverythingAboutSection onOpenTool={(view) => openWorkspace(view)} />
             <ValueSteps />
             <PricingSection onSelectPlan={() => openWorkspace('overview')} />
@@ -558,10 +807,13 @@ export default function App() {
         <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center">
           <div>
             <p className="font-script text-[32px] leading-none text-[#3D2C30]">
-              GlowStudio AI
+              LumiGlow AI
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#C88F98]">
+              Luxury Salon Growth &amp; Marketing OS
             </p>
             <p className="mt-2 text-[13px] text-[#7D6267]">
-              Full-stack B2B Salon Operating System for hair salons, bridal artists &amp; multi-branch spas.
+              Full-stack growth platform for hair salons, bridal artists &amp; multi-branch spas.
             </p>
           </div>
 
@@ -578,7 +830,7 @@ export default function App() {
               onClick={() => openMarketingPage('features')}
               className="hover:text-[#C88F98] transition-colors cursor-pointer"
             >
-              Why GlowStudio
+              Why LumiGlow
             </button>
             <button
               type="button"
@@ -605,10 +857,28 @@ export default function App() {
         </div>
 
         <div className="mx-auto mt-8 max-w-[1200px] border-t border-[#B2969B]/45 px-6 pt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[12px] text-[#7D6267]">
-          <span>© 2026 GlowStudio AI. All rights reserved.</span>
+          <span>© 2026 LumiGlow AI. All rights reserved.</span>
           <span>Crafted for romantic modern beauty ateliers.</span>
         </div>
       </footer>
+        </div>
+      </div>
+
+      <SavedProjectsVaultDrawer
+        open={vaultOpen}
+        onClose={() => setVaultOpen(false)}
+        lookbookEntries={vaultEntries}
+        leads={leads}
+        onOpenLookbookView={() => openWorkspace('my-lookbook')}
+        onOpenLeadQuiz={() => openWorkspace('lead-quiz')}
+        onOpenStudio={() => openWorkspace('studio')}
+      />
+
+      <LumiGlowCopilot
+        brandProfile={brandProfile}
+        userFirstName={authUser.firstName}
+        onNavigate={handleCopilotNavigate}
+      />
     </div>
   );
 }

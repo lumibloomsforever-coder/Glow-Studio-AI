@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type {
   CardShape,
   LookbookEntry,
@@ -49,18 +49,35 @@ function isSafeHttpUrl(raw: string | null | undefined): raw is string {
   }
 }
 
-const supabaseUrl =
+function sanitizeSupabaseUrl(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return '';
+    }
+    return parsed.origin;
+  } catch {
+    return '';
+  }
+}
+
+const rawSupabaseUrl =
   readEnvValue('VITE_SUPABASE_URL') ?? readNextPublicUrlFallback() ?? '';
-const supabasePublicKey =
+const cleanSupabaseUrl = sanitizeSupabaseUrl(rawSupabaseUrl);
+const supabasePublicKey = (
   readEnvValue('VITE_SUPABASE_PUBLISHABLE_KEY') ??
   readEnvValue('VITE_SUPABASE_ANON_KEY') ??
-  '';
+  ''
+).trim();
 
 export const isSupabaseConfigured: boolean =
-  isSafeHttpUrl(supabaseUrl) && supabasePublicKey.length > 0;
+  cleanSupabaseUrl.length > 0 && supabasePublicKey.length > 0;
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabasePublicKey)
+  ? createClient(cleanSupabaseUrl, supabasePublicKey)
   : null;
 
 export interface SupabaseLookbookRow {
@@ -480,3 +497,201 @@ export async function saveSalonLeadToSupabase(lead: Omit<SalonLead, 'id' | 'crea
     syncedToSupabase: true,
   };
 }
+
+/* ==========================================================================
+   Supabase Auth Helpers ("The Salon Member Pass")
+   ========================================================================== */
+
+export interface SalonAuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  salonName: string;
+  firstName: string;
+  initials: string;
+  isGuest: boolean;
+}
+
+export const GUEST_AUTH_USER: SalonAuthUser = {
+  id: 'guest-preview',
+  email: 'Guest Preview Session',
+  fullName: 'Guest Stylist',
+  salonName: 'Maison Kaur Hair Studio',
+  firstName: 'Stylist',
+  initials: 'GS',
+  isGuest: true,
+};
+
+function computeInitials(fullName: string, email: string): string {
+  const clean = fullName.trim();
+  if (clean) {
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase();
+  }
+  const handle = email.split('@')[0] || 'GS';
+  return handle.slice(0, 2).toUpperCase();
+}
+
+function computeFirstName(fullName: string, email: string): string {
+  const clean = fullName.trim();
+  if (clean) {
+    const first = clean.split(/\s+/)[0]?.trim();
+    if (first) return first.slice(0, 32);
+  }
+  const fallback = email.split('@')[0]?.replace(/[._-]+/g, ' ').trim().split(' ')[0];
+  if (fallback) {
+    return fallback.charAt(0).toUpperCase() + fallback.slice(1, 24);
+  }
+  return 'Stylist';
+}
+
+export function mapSupabaseUser(user: User | null): SalonAuthUser | null {
+  if (!user) return null;
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const email = typeof user.email === 'string' ? user.email.trim() : '';
+  const rawFullName =
+    typeof meta.full_name === 'string' ? meta.full_name.trim().slice(0, 80) : '';
+  const rawSalonName =
+    typeof meta.salon_name === 'string' ? meta.salon_name.trim().slice(0, 80) : '';
+  const fullName = rawFullName || computeFirstName(rawFullName, email);
+
+  return {
+    id: user.id,
+    email,
+    fullName,
+    salonName: rawSalonName || 'Maison Kaur Hair Studio',
+    firstName: computeFirstName(rawFullName, email),
+    initials: computeInitials(rawFullName, email),
+    isGuest: false,
+  };
+}
+
+export async function signUpSalonMember(params: {
+  fullName: string;
+  salonName: string;
+  email: string;
+  password: string;
+}): Promise<{
+  user: SalonAuthUser | null;
+  needsEmailConfirmation: boolean;
+  error: string | null;
+}> {
+  if (!supabase) {
+    return {
+      user: null,
+      needsEmailConfirmation: false,
+      error:
+        'Supabase Auth is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to create a live member account, or tap "Explore Guest Preview" below.',
+    };
+  }
+
+  const fullName = params.fullName.trim().slice(0, 80);
+  const salonName = params.salonName.trim().slice(0, 80);
+  const email = params.email.trim().toLowerCase();
+  const password = params.password;
+
+  if (!fullName || !salonName) {
+    return {
+      user: null,
+      needsEmailConfirmation: false,
+      error: 'Please enter both your full name and salon name.',
+    };
+  }
+  if (!email || !email.includes('@')) {
+    return {
+      user: null,
+      needsEmailConfirmation: false,
+      error: 'Please enter a valid email address.',
+    };
+  }
+  if (password.length < 6) {
+    return {
+      user: null,
+      needsEmailConfirmation: false,
+      error: 'Password must be at least 6 characters long.',
+    };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          salon_name: salonName,
+        },
+      },
+    });
+
+    if (error) {
+      return { user: null, needsEmailConfirmation: false, error: error.message };
+    }
+
+    const mapped = mapSupabaseUser(data.user);
+    const needsEmailConfirmation = Boolean(data.user && !data.session);
+    return {
+      user: mapped,
+      needsEmailConfirmation,
+      error: null,
+    };
+  } catch (err) {
+    return {
+      user: null,
+      needsEmailConfirmation: false,
+      error: err instanceof Error ? err.message : 'Unable to create your salon pass right now.',
+    };
+  }
+}
+
+export async function signInSalonMember(params: {
+  email: string;
+  password: string;
+}): Promise<{ user: SalonAuthUser | null; error: string | null }> {
+  if (!supabase) {
+    return {
+      user: null,
+      error:
+        'Supabase Auth is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to sign in, or tap "Explore Guest Preview" below.',
+    };
+  }
+
+  const email = params.email.trim().toLowerCase();
+  const password = params.password;
+
+  if (!email || !email.includes('@')) {
+    return { user: null, error: 'Please enter a valid email address.' };
+  }
+  if (!password) {
+    return { user: null, error: 'Please enter your password.' };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) {
+      return { user: null, error: error.message };
+    }
+    return { user: mapSupabaseUser(data.user), error: null };
+  } catch (err) {
+    return {
+      user: null,
+      error: err instanceof Error ? err.message : 'Unable to sign in right now.',
+    };
+  }
+}
+
+export async function signOutSalonMember(): Promise<void> {
+  if (!supabase) return;
+  try {
+    await supabase.auth.signOut();
+  } catch {
+    // Allow local state reset even if network request fails
+  }
+}
+

@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Plus,
   Sparkles,
-  BookOpen,
   Camera,
   Palette,
   CalendarClock,
@@ -21,20 +20,33 @@ import {
   Check,
   ArrowRight,
 } from 'lucide-react';
+import { UserProfileAvatar } from './UserProfileAvatar';
+import { GreetingBanner } from './GreetingBanner';
+import { PWAInstallButton } from './PWAInstallButton';
+import {
+  TopLeftWorkspaceDock,
+  type LastWorkRecord,
+} from './TopLeftWorkspaceDock';
+import type { SalonAuthUser } from '../lib/supabase';
 import type { SalonBrandProfile, WorkspaceView } from '../types';
 
 interface OperatingSystemLayoutProps {
+  user: SalonAuthUser;
   activeView: WorkspaceView;
   brandProfile: SalonBrandProfile;
   selectedBranch: string;
   savedCount: number;
   leadsCount: number;
+  vaultCount: number;
+  lastWork: LastWorkRecord | null;
   hasBrandSaved: boolean;
   hasCreatedCard: boolean;
   onBranchChange: (branch: string) => void;
   onSelectView: (view: WorkspaceView) => void;
   onOpenPublicLookbook: () => void;
+  onOpenVault: () => void;
   onSwitchToMarketing: () => void;
+  onSignOut: () => void;
   children: React.ReactNode;
 }
 
@@ -126,17 +138,22 @@ const VIEW_META: Record<WorkspaceView, { title: string; subtitle: string }> = {
 };
 
 export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
+  user,
   activeView,
   brandProfile,
   selectedBranch,
   savedCount,
   leadsCount,
+  vaultCount,
+  lastWork,
   hasBrandSaved,
   hasCreatedCard,
   onBranchChange,
   onSelectView,
   onOpenPublicLookbook,
+  onOpenVault,
   onSwitchToMarketing,
+  onSignOut,
   children,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -257,7 +274,8 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
       </div>
 
       {/* Bottom compact scope card */}
-      <div className="border-t border-[#B2969B]/50 p-4">
+      <div className="border-t border-[#B2969B]/50 p-4 space-y-3">
+        <PWAInstallButton variant="mobile-menu" className="xl:hidden" />
         <div className="rounded-[16px] border border-[#B2969B]/70 bg-[#F6EFEA] p-3.5 text-[11px]">
           <p className="font-bold uppercase tracking-[0.08em] text-[#7D6267]">
             Viewing Branch
@@ -279,14 +297,26 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
       {/* TOP BAR */}
       <header className="sticky top-0 z-40 border-b border-[#B2969B]/60 bg-[#F6EFEA]/96 backdrop-blur-md">
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Salon Brand */}
-          <button
-            type="button"
-            onClick={() => handleSelectTool('overview')}
-            className="min-w-0 max-w-[140px] sm:max-w-none font-script text-[24px] sm:text-[30px] leading-none text-[#3D2C30] truncate cursor-pointer text-left"
-          >
-            {brandProfile.salonName || 'GlowStudio AI'}
-          </button>
+          {/* Top-Left User Profile Avatar + Salon Brand */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <UserProfileAvatar
+              user={user}
+              onOpenSettings={() => handleSelectTool('settings')}
+              onSignOut={onSignOut}
+            />
+            <button
+              type="button"
+              onClick={() => handleSelectTool('overview')}
+              className="min-w-0 max-w-[140px] sm:max-w-none cursor-pointer text-left"
+            >
+              <span className="block font-script text-[22px] sm:text-[28px] leading-none text-[#3D2C30] truncate">
+                {brandProfile.salonName || 'LumiGlow AI'}
+              </span>
+              <span className="hidden sm:block mt-0.5 text-[9px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
+                LumiGlow AI · Luxury Salon Growth &amp; Marketing OS
+              </span>
+            </button>
+          </div>
 
           {/* Branch Switcher + Return to Website + Drawer trigger */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -305,6 +335,8 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
                 ))}
               </select>
             </div>
+
+            <PWAInstallButton variant="header" className="hidden md:inline-flex" />
 
             <button
               type="button"
@@ -328,94 +360,23 @@ export const OperatingSystemLayout: React.FC<OperatingSystemLayoutProps> = ({
       </header>
 
       {/* 3-COLUMN WORKSPACE */}
-      <div className="flex flex-1 min-w-0 pb-20 lg:pb-0">
-        {/* LEFT QUICK-ACTION RAIL */}
-        <aside
-          aria-label="Quick actions"
-          className="hidden lg:flex lg:w-[88px] lg:shrink-0 lg:flex-col lg:items-center lg:gap-2.5 lg:sticky lg:top-[57px] lg:h-[calc(100vh-57px)] border-r border-[#B2969B]/55 bg-[#E3D2C4]/45 py-5 px-2"
-        >
-          <button
-            type="button"
-            title="Website Home"
-            onClick={onSwitchToMarketing}
-            className="flex w-full flex-col items-center gap-1 rounded-[16px] px-1 py-2.5 text-[10px] font-semibold text-[#634B50] hover:bg-[#F6EFEA] hover:text-[#3D2C30] transition-colors cursor-pointer"
-          >
-            <Home className="h-4 w-4 text-[#C88F98]" />
-            <span className="text-center leading-tight">Website</span>
-          </button>
-
-          <button
-            type="button"
-            title="Owner Overview"
-            onClick={() => handleSelectTool('overview')}
-            className={`flex w-full flex-col items-center gap-1 rounded-[16px] px-1 py-2.5 text-[10px] font-semibold transition-all cursor-pointer ${
-              activeView === 'overview'
-                ? 'bg-[#C88F98] text-white shadow-[0_6px_14px_rgba(200,143,152,0.4)]'
-                : 'text-[#634B50] hover:bg-[#F6EFEA] hover:text-[#3D2C30]'
-            }`}
-          >
-            <LayoutDashboard
-              className={`h-4 w-4 ${
-                activeView === 'overview' ? 'text-white' : 'text-[#C88F98]'
-              }`}
-            />
-            <span className="text-center leading-tight">Home</span>
-          </button>
-
-          <button
-            type="button"
-            title="New Before & After Post"
-            onClick={() => handleSelectTool('studio')}
-            className={`flex w-full flex-col items-center gap-1 rounded-[16px] px-1 py-2.5 text-[10px] font-semibold transition-all cursor-pointer ${
-              activeView === 'studio'
-                ? 'bg-[#3D2C30] text-[#F6EFEA] shadow-md'
-                : 'border border-[#C88F98] bg-[#DEC6CE]/65 text-[#3D2C30] hover:bg-[#C88F98] hover:text-white'
-            }`}
-          >
-            <Plus className="h-5 w-5 stroke-[2.2]" />
-            <span className="text-center leading-tight">New Post</span>
-          </button>
-
-          <button
-            type="button"
-            title="Lead Quiz"
-            onClick={() => handleSelectTool('lead-quiz')}
-            className={`flex w-full flex-col items-center gap-1 rounded-[16px] px-1 py-2.5 text-[10px] font-semibold transition-all cursor-pointer ${
-              activeView === 'lead-quiz'
-                ? 'bg-[#C88F98] text-white shadow-[0_6px_14px_rgba(200,143,152,0.4)]'
-                : 'text-[#634B50] hover:bg-[#F6EFEA] hover:text-[#3D2C30]'
-            }`}
-          >
-            <Sparkles
-              className={`h-4 w-4 ${
-                activeView === 'lead-quiz' ? 'text-white' : 'text-[#C88F98]'
-              }`}
-            />
-            <span className="text-center leading-tight">Quiz</span>
-          </button>
-
-          <button
-            type="button"
-            title="My Saved Lookbook"
-            onClick={() => handleSelectTool('my-lookbook')}
-            className={`flex w-full flex-col items-center gap-1 rounded-[16px] px-1 py-2.5 text-[10px] font-semibold transition-all cursor-pointer ${
-              activeView === 'my-lookbook'
-                ? 'bg-[#C88F98] text-white shadow-[0_6px_14px_rgba(200,143,152,0.4)]'
-                : 'text-[#634B50] hover:bg-[#F6EFEA] hover:text-[#3D2C30]'
-            }`}
-          >
-            <BookOpen
-              className={`h-4 w-4 ${
-                activeView === 'my-lookbook' ? 'text-white' : 'text-[#C88F98]'
-              }`}
-            />
-            <span className="text-center leading-tight">Lookbook</span>
-          </button>
-        </aside>
+      <div className="flex flex-1 flex-col lg:flex-row min-w-0 pb-20 lg:pb-0">
+        {/* EXPANDED TOP-LEFT PROFILE & "CONTINUE YOUR WORK" NAVIGATION STACK */}
+        <TopLeftWorkspaceDock
+          activeView={activeView}
+          lastWork={lastWork}
+          vaultCount={vaultCount}
+          onNavigateView={handleSelectTool}
+          onOpenPublicLookbook={onOpenPublicLookbook}
+          onOpenVault={onOpenVault}
+        />
 
         {/* CENTER WORKSPACE */}
         <main className="w-full max-w-full min-w-0 flex-1 overflow-x-hidden px-4 py-6 sm:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-[1040px] min-w-0 space-y-6">
+            {/* Personalized Greeting & Rotating Salon Punchlines */}
+            <GreetingBanner firstName={user.firstName} compact />
+
             {/* Friendly 3-Step Quick Start Bar */}
             <div className="rounded-[20px] border border-[#B2969B]/65 bg-[#E3D2C4]/40 px-4 py-3.5 sm:px-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

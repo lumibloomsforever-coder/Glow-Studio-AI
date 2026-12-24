@@ -1,24 +1,33 @@
 import React, { useState } from 'react';
 import { Menu, X, ArrowRight } from 'lucide-react';
+import { UserProfileAvatar } from './UserProfileAvatar';
+import { PWAInstallButton } from './PWAInstallButton';
+import type { SalonAuthUser } from '../lib/supabase';
 import type { MarketingPage } from '../types';
 
 interface NavbarProps {
+  user: SalonAuthUser;
   activePage: MarketingPage;
   onSelectPage: (page: MarketingPage) => void;
   onOpenStudio: () => void;
+  onOpenSettings: () => void;
+  onSignOut: () => void;
 }
 
 const NAV_LINKS: Array<{ id: MarketingPage; label: string }> = [
   { id: 'home', label: 'Home' },
-  { id: 'features', label: 'Why GlowStudio' },
+  { id: 'features', label: 'Why LumiGlow' },
   { id: 'lookbook', label: 'Live Lookbook' },
   { id: 'pricing', label: 'Pricing' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
+  user,
   activePage,
   onSelectPage,
   onOpenStudio,
+  onOpenSettings,
+  onSignOut,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -29,15 +38,27 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#B2969B]/55 bg-[#F6EFEA]/96 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-5 py-4 sm:px-6">
-        {/* Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => handleLinkClick('home')}
-          className="font-script text-[30px] sm:text-[34px] leading-none text-[#3D2C30] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C88F98] rounded-sm"
-        >
-          GlowStudio AI
-        </button>
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 sm:gap-6 px-4 py-3.5 sm:px-6 sm:py-4">
+        {/* Top-Left User Profile Avatar + Brand Wordmark */}
+        <div className="flex items-center gap-3 min-w-0 shrink-0">
+          <UserProfileAvatar
+            user={user}
+            onOpenSettings={onOpenSettings}
+            onSignOut={onSignOut}
+          />
+          <button
+            type="button"
+            onClick={() => handleLinkClick('home')}
+            className="text-left whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C88F98] rounded-sm"
+          >
+            <span className="block font-script text-[26px] sm:text-[32px] leading-none text-[#3D2C30]">
+              LumiGlow AI
+            </span>
+            <span className="hidden sm:block mt-0.5 text-[9px] font-semibold tracking-[0.12em] uppercase text-[#7D6267]">
+              Luxury Salon Growth &amp; Marketing OS
+            </span>
+          </button>
+        </div>
 
         {/* 4 Clean Desktop Links */}
         <nav
@@ -63,8 +84,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Item 5: Single Warm Blush Rose CTA */}
-        <div className="hidden md:flex items-center shrink-0">
+        {/* Install App + Single Warm Blush Rose CTA */}
+        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <PWAInstallButton variant="header" />
           <button
             type="button"
             onClick={onOpenStudio}
@@ -106,6 +128,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             ))}
           </nav>
+
+          <PWAInstallButton variant="mobile-menu" />
 
           <button
             type="button"

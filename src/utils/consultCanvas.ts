@@ -523,10 +523,10 @@ export async function downloadConsultationCardPng(options: {
 
   ctx.fillStyle = '#C88F98';
   ctx.font = '600 15px "Josefin Sans", -apple-system, sans-serif';
-  ctx.fillText('Created with GlowStudio AI Virtual Consultation', width / 2, height - 46);
+  ctx.fillText('Created with LumiGlow AI Virtual Consultation', width / 2, height - 46);
 
   const link = document.createElement('a');
-  const slug = (salonName.trim() || 'glowstudio')
+  const slug = (salonName.trim() || 'lumiglow')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');

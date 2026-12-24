@@ -1,16 +1,16 @@
 import React from 'react';
-import { ArrowDownRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
 import { ASSETS } from '../data/samples';
 
 interface HeroSectionProps {
   onLaunchStudio: () => void;
-  onExploreLookbook: () => void;
+  onTryChairPreview: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   onLaunchStudio,
-  onExploreLookbook,
+  onTryChairPreview,
 }) => {
   return (
     <section
@@ -22,38 +22,41 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           {/* Left column: Vintage romantic headline & conversion CTA */}
           <div className="lg:col-span-6 flex flex-col justify-center">
             <p className="text-[12px] font-semibold tracking-[0.14em] uppercase text-[#7D6267]">
-              For hair salons, bridal artists &amp; beauty ateliers
+              THE ALL-IN-ONE AI GROWTH STUDIO FOR MODERN SALONS
             </p>
 
-            <h1 className="mt-4 font-script text-[clamp(2.9rem,5vw,4.6rem)] leading-[1.05] text-[#3D2C30] [text-wrap:balance]">
-              Turn Every Salon Chair Transformation Into Bookings
+            <h1 className="mt-4 font-script text-[clamp(2.75rem,4.7vw,4.35rem)] leading-[1.06] text-[#3D2C30] [text-wrap:balance]">
+              Your Artistry Behind the Chair, Automated Into Bookings.
             </h1>
 
             <p className="mt-6 max-w-[54ch] text-[16px] leading-[1.7] text-[#634B50]">
-              Upload raw before-and-after phone photos and instantly receive
-              editorial comparison collages, custom offer stamps, localized
-              Instagram captions, 15-second Reel scripts, and a shareable
-              client lookbook.
+              From 10-second transformation reels and live hair-shade previews to
+              bridal lead quizzes and empty-chair promos—LumiGlow AI turns your
+              daily salon magic into a fully booked calendar.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-6">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
                 onClick={onLaunchStudio}
-                className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-8 py-3.5 text-[13px] font-semibold tracking-[0.08em] uppercase text-white shadow-[0_10px_28px_rgba(200,143,152,0.4)] transition-all duration-150 hover:bg-[#B37781] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D2C30] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6EFEA]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#C88F98] px-7 py-3.5 text-[13px] font-semibold tracking-[0.06em] uppercase text-white shadow-[0_10px_28px_rgba(200,143,152,0.45)] transition-all duration-150 hover:bg-[#B37781] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D2C30] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6EFEA]"
               >
-                Launch Studio
-                <ArrowDownRight className="h-4 w-4 stroke-[2]" />
+                Create Your First Transformation
+                <ArrowRight className="h-4 w-4 stroke-[2.2]" />
               </button>
 
               <button
                 type="button"
-                onClick={onExploreLookbook}
-                className="border-b border-[#B2969B] pb-1 text-[13px] font-semibold tracking-[0.06em] uppercase text-[#3D2C30] transition-colors hover:border-[#C88F98] hover:text-[#B37781] whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={onTryChairPreview}
+                className="inline-flex items-center justify-center rounded-full border border-[#3D2C30]/75 bg-[#E3D2C4]/45 px-7 py-3.5 text-[13px] font-semibold tracking-[0.06em] uppercase text-[#3D2C30] transition-all duration-150 hover:border-[#C88F98] hover:bg-[#DEC6CE]/55 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C88F98] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6EFEA]"
               >
-                Explore 4 Transformations
+                Try Live Chair Preview
               </button>
             </div>
+
+            <p className="mt-3.5 text-[12px] tracking-[0.02em] text-[#7D6267]">
+              Free to start • No design skills needed • Built for salons, spas &amp; bridal studios
+            </p>
 
             {/* Quiet romantic proof strip */}
             <div className="mt-12 grid grid-cols-3 gap-6 border-t border-[#B2969B]/55 pt-6">

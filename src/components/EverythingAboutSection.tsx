@@ -185,7 +185,7 @@ export const EverythingAboutSection: React.FC<EverythingAboutSectionProps> = ({
 
   return (
     <section
-      id="why-glowstudio"
+      id="why-lumiglow"
       className="overflow-x-clip border-b border-[#B2969B]/55 bg-[#E3D2C4]/35 py-16 md:py-24"
     >
       <div className="mx-auto max-w-[1200px] px-5 sm:px-6 space-y-20">
@@ -195,7 +195,7 @@ export const EverythingAboutSection: React.FC<EverythingAboutSectionProps> = ({
             Why Modern Salons Switch
           </p>
           <h2 className="mt-2 font-script text-[clamp(2.6rem,4.4vw,3.9rem)] leading-[1.06] text-[#3D2C30]">
-            Everything About GlowStudio AI
+            Everything About LumiGlow AI
           </h2>
           <p className="mt-4 text-[15px] leading-[1.7] text-[#634B50]">
             From snapping a transformation at the chair to capturing bridal WhatsApp leads
@@ -264,14 +264,14 @@ export const EverythingAboutSection: React.FC<EverythingAboutSectionProps> = ({
           </div>
         </div>
 
-        {/* PART B: How GlowStudio Helps Every Area of Your Salon (3-Tab Role Switcher) */}
+        {/* PART B: How LumiGlow Helps Every Area of Your Salon (3-Tab Role Switcher) */}
         <div className="vintage-scallop-card rounded-[28px] bg-[#DEC6CE]/50 p-6 sm:p-10">
           <div className="text-center max-w-[620px] mx-auto">
             <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#7D6267]">
               Part B · Built for the Whole Team
             </p>
             <h3 className="mt-1 font-script text-[34px] sm:text-[38px] leading-[1.08] text-[#3D2C30]">
-              How GlowStudio Helps Every Area of Your Salon
+              How LumiGlow Helps Every Area of Your Salon
             </h3>
           </div>
 
@@ -403,7 +403,7 @@ export const EverythingAboutSection: React.FC<EverythingAboutSectionProps> = ({
                   <div>
                     <div className="mb-2 flex items-baseline justify-between gap-2 text-[13px]">
                       <span className="font-semibold text-[#3D2C30]">
-                        With GlowStudio AI
+                        With LumiGlow AI
                       </span>
                       <span className="font-bold text-[#C88F98] tabular-nums">
                         45 mins / week
